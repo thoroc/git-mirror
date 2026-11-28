@@ -69,12 +69,7 @@ Feature: Duplicate checkouts
     And the archive contains "source"
     And the archive manifest names the source "old/b"
 
-  @known-issue
-  Scenario: A detached HEAD is archived rather than imported
-    # Known issue: `git branch --contains <HEAD>` lists the detached HEAD
-    # pseudo-entry itself, so git-mirror treats a detached commit as covered
-    # and never creates the `detached-<sha>` migration ref. The checkout is
-    # still archived in full, so the commit survives in the archive.
+  Scenario: Unique work on a detached HEAD is imported into the keeper
     Given the repository at "old/a" has a committed file "base.txt"
     And the repository at "old/b" has a committed file "base.txt"
     And the repository at "old/a" records HEAD as the remote branch "main"
@@ -85,6 +80,5 @@ Feature: Duplicate checkouts
     When I run migrate apply with "--duplicates consolidate"
     Then the migration succeeds
     And the status for "old/b" is "consolidated"
-    And the repository at "github/org/repo" has no migration refs
-    And the archive contains "source"
+    And the repository at "github/org/repo" has a migration ref containing "detached-"
     And the archive manifest names the source "old/b"

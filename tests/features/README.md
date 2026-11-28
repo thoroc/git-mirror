@@ -52,13 +52,7 @@ arguments (such as `--nocapture`), so the complete suite always runs.
 desirable, behaviour discovered while specifying the CLI. Update or delete the
 scenario (and this note) when the underlying issue is fixed.
 
-Current known issue:
-
-- **A detached HEAD is archived rather than imported.** `git branch --contains
-  <HEAD>` lists the detached HEAD itself as a pseudo-entry, so
-  `consolidate::detached_head` treats the commit as already covered and never
-  creates the `detached-<sha>` migration ref. The checkout is still archived in
-  full, so the commit survives in the archive.
+No known issues are currently pinned.
 
 ## Adding a scenario
 
