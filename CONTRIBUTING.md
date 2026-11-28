@@ -7,6 +7,7 @@ Quick notes
 -----------
 
 - The Rust implementation lives in `src/`. Contributions (bug fixes, parsing improvements, tests) are welcome.
+- The `enter` hook installs the pinned tools when you enter the project; run `mise install` manually if needed.
 - To run locally during development: `cargo run -- <repo> --print-cd`.
 - Consider adding unit tests for parsing edge cases; run tests with `cargo test`.
 - User-visible CLI behaviour is specified with Cucumber/Gherkin in `tests/features/`; see [Behaviour tests (BDD)](#behaviour-tests-bdd).
@@ -68,7 +69,7 @@ CI/CD security scanning (Plumber)
 Secret scanning
 ----------------
 
-- [Kingfisher](https://github.com/mongodb/kingfisher) scans for leaked credentials in two places: a pre-commit hook (`kingfisher scan . --staged`, only the staged diff) and `.github/workflows/kingfisher.yml` (full working tree + git history, on push to `main`, on PRs, and weekly). `mise install` installs the binary and wires up the hook automatically.
+- [Kingfisher](https://github.com/mongodb/kingfisher) scans for leaked credentials in two places: a pre-commit hook (`kingfisher scan . --staged`, only the staged diff) and `.github/workflows/kingfisher.yml` (full working tree + git history, on push to `main`, on PRs, and weekly). `mise install` installs the binary and wires up the hook automatically via the local `postinstall` hook.
 - Unlike Plumber's High/Medium/Low backlog model, any new finding here fails the check — a leaked secret is always-blocking, not tracked-and-deferred. Findings also upload to the Security tab as SARIF.
 - `.kingfisher-baseline.yml` (repo root) suppresses known non-issues so the scan can actually pass — currently a documentation example and some test-fixture strings baked into a `target/` build artifact that was briefly committed to history. It is not a place to hide a real secret.
 - If the scan flags something new:
