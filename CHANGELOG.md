@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.0](https://github.com/thoroc/git-mirror/compare/git-mirror-v0.4.6...git-mirror-v0.5.0) (2026-11-28)
+## [0.5.0](https://github.com/thoroc/git-mirror/compare/v0.4.6...v0.5.0) (2026-11-28)
 
 
 ### Features
