@@ -2,7 +2,9 @@
   "packages": {
     ".": {
       "release-type": "rust",
-      "draft": true
+      "draft": true,
+      "force-tag-creation": true,
+      "include-component-in-tag": false
     }
   }
 }

@@ -5,6 +5,10 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Build and publish this existing tag, skipping release-please
+        required: false
 
 permissions:
   actions: read
@@ -16,8 +20,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.release.outputs.release_created || steps.manual.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name || steps.manual.outputs.tag_name }}
     steps:
       # The long-lived PAT only needs to create/update the release PR.
       # Release creation and asset publishing use the ephemeral GITHUB_TOKEN
@@ -25,6 +29,7 @@ jobs:
       # repository content write access.
       - name: Create or update the release PR
         id: release_pr
+        if: github.event_name != 'workflow_dispatch'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
@@ -34,12 +39,28 @@ jobs:
 
       - name: Create the draft release
         id: release
+        if: github.event_name != 'workflow_dispatch'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         with:
           token: ${{ github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           skip-github-pull-request: true
+
+      # Recovery path: re-run the build and publish for a tag that release-please
+      # already created but whose assets never made it onto the release.
+      - name: Use the requested tag
+        id: manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -z "$INPUT_TAG" ]; then
+            echo "::error::Manual runs must pass the 'tag' input; they publish an existing tag."
+            exit 1
+          fi
+          echo "release_created=true" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
 
   build_and_upload:
     needs: release
@@ -166,5 +187,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release.outputs.tag_name }}
         run: |
+          # A previously failed run can leave the tag behind with no release,
+          # or a draft release with no assets. Cover both.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes
+          fi
           gh release upload "$TAG" ./artifacts/* --clobber
           gh release edit "$TAG" --draft=false
