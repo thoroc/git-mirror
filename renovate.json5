@@ -1,6 +1,6 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["config:recommended"],
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
 
   // Renovate defaults to UTC; set explicitly so the schedule below is
   // unambiguous regardless of where Renovate itself runs.
@@ -11,6 +11,16 @@
   // overrides it — none do, so this is the cadence for the whole repo.
   schedule: ["* 0-3 * * 1"],
 
+  // Refresh the whole lock file weekly, independent of version bumps. Among
+  // other things this keeps transitive crates current: a per-package
+  // `cargo update` from a dependency PR cannot move an already-locked
+  // transitive crate, which is what made Renovate report an "Artifact file
+  // update failure" when clap_derive needed syn >=3.0.10 while the lock still
+  // pinned syn 3.0.3.
+  lockFileMaintenance: {
+    enabled: true,
+  },
+
   packageRules: [
     {
       // Every non-major update (any ecosystem: Cargo, GitHub Actions
@@ -18,6 +28,22 @@
       // review overhead low on a small, single-maintainer repo.
       matchUpdateTypes: ["minor", "patch", "pin", "digest"],
       groupName: "non-major dependencies",
+
+      // Merge non-major updates once CI and Plumber pass. platformAutomerge
+      // is deliberately false: this repo has no required status checks (the
+      // "main" ruleset is disabled), so GitHub's native auto-merge would
+      // merge immediately without waiting for CI. With it off, Renovate only
+      // merges after it has seen passing checks.
+      automerge: true,
+      automergeType: "pr",
+      platformAutomerge: false,
+    },
+    {
+      // SemVer allows breaking changes in 0.x minor releases, so leave
+      // pre-1.0 packages (e.g. pkl, dialoguer) to a human.
+      matchUpdateTypes: ["minor", "patch"],
+      matchCurrentVersion: "/^0/",
+      automerge: false,
     },
     {
       // Major updates are more likely to need a closer look, so each gets
@@ -25,6 +51,16 @@
       // Renovate's default (ungrouped) behavior — kept explicit here so the
       // policy is documented, not just assumed.
       matchUpdateTypes: ["major"],
+    },
+    {
+      // dtolnay/rust-toolchain tracks a moving branch, and Plumber's
+      // ISSUE-714 matches its source fetching a mutable ref — SHA-pinning it
+      // does not clear that finding, it only re-attributes it to the new ref
+      // and blocks the PR. Leave it untouched until Rust is installed through
+      // mise (which mise.toml already pins) like Kingfisher and Trivy.
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["dtolnay/rust-toolchain"],
+      enabled: false,
     },
   ],
 }
