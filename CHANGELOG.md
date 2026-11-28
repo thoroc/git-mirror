@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1](https://github.com/thoroc/git-mirror/compare/v0.5.0...v0.5.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **ci:** install Rust via mise to clear Plumber ISSUE-714 ([#57](https://github.com/thoroc/git-mirror/issues/57)) ([11c1d0c](https://github.com/thoroc/git-mirror/commit/11c1d0c91e6b65458382474f43d18b175753aea7))
+* **release:** always update the release PR ([#61](https://github.com/thoroc/git-mirror/issues/61)) ([0962f54](https://github.com/thoroc/git-mirror/commit/0962f54f347b1e0bb3e3dad7cafa28a73af03a79))
+* **release:** check out the repo before generating release notes ([#59](https://github.com/thoroc/git-mirror/issues/59)) ([4dcc3f1](https://github.com/thoroc/git-mirror/commit/4dcc3f11acfbad4469e9c4ec564d02e7b981abeb))
+* **release:** create tags for drafts and allow republishing a tag ([#58](https://github.com/thoroc/git-mirror/issues/58)) ([c52891b](https://github.com/thoroc/git-mirror/commit/c52891bb05ff5ac698bb066307e8bea32ecc6d8f))
+
 ## [0.5.0](https://github.com/thoroc/git-mirror/compare/v0.4.6...v0.5.0) (2026-11-28)
 
 
