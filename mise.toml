@@ -1,4 +1,7 @@
 [tools]
+# Rust is installed through mise in CI (see .github/workflows/ci.yml) instead
+# of a toolchain action whose own source fetches rustup-init from a mutable ref
+# (Plumber ISSUE-714).
 rust = { version = "stable", components = ["rustfmt", "clippy"] }
 hk = "latest"
 pkl = "latest"
