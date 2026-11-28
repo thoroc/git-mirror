@@ -20,6 +20,11 @@ env:
   # Belt and braces: the project hooks also self-guard on CI, but never run
   # project hooks here. Each job installs the tool it needs.
   MISE_NO_HOOKS: "1"
+  # The important guard: make mise ignore every tool in mise.toml except the
+  # one this workflow installs. Otherwise even with hooks off, resolving a shim
+  # can auto-install the whole toolchain (cargo-audit/cargo-tarpaulin compile
+  # from source on Windows and add ~10 minutes to the job).
+  MISE_ENABLE_TOOLS: "rust"
 
 jobs:
   check-label:
@@ -131,6 +136,9 @@ jobs:
     needs: check-label
     if: needs.check-label.outputs.skip-ci != 'true'
     runs-on: ubuntu-latest
+    env:
+      # The workflow default is Rust-only; this job needs Trivy instead.
+      MISE_ENABLE_TOOLS: "aqua:aquasecurity/trivy"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
