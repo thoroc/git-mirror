@@ -17,3 +17,4 @@ github:
       trustedGithubActions:
         - jdx/mise-action # installs the pinned toolchain, Rust included
         - jdx/mr-boxington-action # shared Cargo build cache in the CI build job
+        - taiki-e/install-action # prebuilt cargo-audit/cargo-tarpaulin binaries
