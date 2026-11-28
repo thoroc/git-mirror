@@ -15,5 +15,10 @@ shellcheck = "latest"
 "aqua:aquasecurity/trivy" = "latest"
 
 [hooks]
-enter = "mise install"
-postinstall = "hk install --mise"
+# In CI, each workflow installs only the tool it needs (mise-action or
+# `cargo install`). The enter hook otherwise installs every tool above on the
+# first shim invocation; on Windows that compiles cargo-audit and
+# cargo-tarpaulin from source and adds roughly 10 minutes to the job. The
+# postinstall hook only wires up local pre-commit hooks, which CI does not use.
+enter = "{% if env.CI is not defined %}mise install{% endif %}"
+postinstall = "{% if env.CI is not defined %}hk install --mise{% endif %}"
