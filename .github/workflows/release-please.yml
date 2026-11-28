@@ -20,6 +20,7 @@ env:
   # Belt and braces: the project hooks also self-guard on CI, but never run
   # project hooks here. Release jobs install the toolchain explicitly.
   MISE_NO_HOOKS: "1"
+  MISE_ENABLE_TOOLS: "rust"
 
 jobs:
   release:
