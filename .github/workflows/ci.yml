@@ -72,7 +72,7 @@ jobs:
       - name: Run clippy
         run: cargo clippy -- -D warnings
 
-      - name: Run tests
+      - name: Run unit and BDD tests
         run: cargo test --workspace --all-features -- --nocapture
 
   security-audit:

@@ -249,9 +249,18 @@ fn detached_head(source: &Path) -> Result<Option<RefImport>> {
         return Ok(None);
     }
 
+    // Only real branches count as coverage. `git branch --contains` also
+    // lists the detached HEAD itself as a pseudo-entry, which made every
+    // detached commit look covered and silently skipped its import.
     let covered = git::git_stdout(
         source,
-        &["branch", "--contains", &oid, "--format=%(refname:short)"],
+        &[
+            "for-each-ref",
+            "--contains",
+            &oid,
+            "--format=%(refname:short)",
+            "refs/heads",
+        ],
     )?
     .map(|output| !output.trim().is_empty())
     .unwrap_or(false);
@@ -517,10 +526,10 @@ mod tests {
     fn test_slug_for() {
         assert_eq!(
             slug_for(
-                Path::new("/projects/novamedia/Atlas/aws_authenticator"),
+                Path::new("/projects/example/team/service"),
                 Path::new("/projects")
             ),
-            "novamedia-atlas-aws-authenticator"
+            "example-team-service"
         );
     }
 }

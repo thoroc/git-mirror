@@ -210,9 +210,9 @@ mod tests {
 
     #[test]
     fn test_parse_ssh_url_with_port() {
-        let r = parse_remote("ssh://git@bitbucket.uk.novamedia.com:2222/awstl/ppl-cdk.git")
-            .expect("parse");
-        assert_eq!(r, remote("bitbucket.uk.novamedia.com", "awstl/ppl-cdk"));
+        let r =
+            parse_remote("ssh://git@bitbucket.example.com:2222/team/project.git").expect("parse");
+        assert_eq!(r, remote("bitbucket.example.com", "team/project"));
     }
 
     #[test]
@@ -235,8 +235,8 @@ mod tests {
 
     #[test]
     fn test_parse_scp_style_double_slash() {
-        let r = parse_remote("git@bitbucket.org:pplcs//php-monolith.git").expect("parse");
-        assert_eq!(r, remote("bitbucket.org", "pplcs/php-monolith"));
+        let r = parse_remote("git@bitbucket.org:team//project.git").expect("parse");
+        assert_eq!(r, remote("bitbucket.org", "team/project"));
     }
 
     #[test]
@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn test_host_label_self_hosted_forges() {
-        assert_eq!(host_label("bitbucket.uk.novamedia.com"), "bitbucket");
+        assert_eq!(host_label("bitbucket.example.com"), "bitbucket");
         assert_eq!(host_label("gitlab.example.com"), "gitlab");
         assert_eq!(host_label("github.example.com"), "github");
     }
@@ -303,7 +303,7 @@ mod tests {
     fn test_host_label_other_hosts() {
         assert_eq!(host_label("go.googlesource.com"), "googlesource");
         assert_eq!(host_label("gopkg.in"), "gopkg");
-        assert_eq!(host_label("phabricator.mousepawmedia.net"), "phabricator");
+        assert_eq!(host_label("phabricator.example.com"), "phabricator");
         assert_eq!(host_label("git.example.com"), "git");
     }
 
@@ -373,9 +373,8 @@ mod tests {
 
     #[test]
     fn test_remote_key_matches_url_forms() {
-        let scp = parse_remote("git@bitbucket.org:pplcs/repo.git").expect("parse");
-        let https =
-            parse_remote("https://thomasaroche@bitbucket.org/pplcs/repo.git").expect("parse");
+        let scp = parse_remote("git@bitbucket.org:team/repo.git").expect("parse");
+        let https = parse_remote("https://user@bitbucket.org/team/repo.git").expect("parse");
         assert_eq!(scp.key(), https.key());
     }
 }

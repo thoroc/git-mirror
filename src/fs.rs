@@ -107,11 +107,11 @@ mod tests {
     fn test_ssh_url_with_port_path() {
         let got = build_local_repo_path(
             "~/Projects",
-            "ssh://git@bitbucket.uk.novamedia.com:2222/awstl/ppl-cdk.git",
+            "ssh://git@bitbucket.example.com:2222/team/project.git",
             false,
         )
         .expect("build path");
-        assert_eq!(got, expected(&["bitbucket", "awstl", "ppl-cdk"]));
+        assert_eq!(got, expected(&["bitbucket", "team", "project"]));
     }
 
     #[test]

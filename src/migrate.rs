@@ -1481,7 +1481,6 @@ mod tests {
 
     #[test]
     fn test_is_excluded() {
-        let root = PathBuf::from("/projects");
         let excludes = vec![PathBuf::from("/projects/go")];
         assert!(is_excluded(Path::new("/projects/go/src"), &excludes));
         assert!(is_excluded(Path::new("/projects/go"), &excludes));
@@ -1764,7 +1763,7 @@ mod tests {
         init_repo(&first, Some("git@bitbucket.org:org/repo.git"));
         init_repo(
             &second,
-            Some("ssh://git@bitbucket.uk.example.com/org/repo.git"),
+            Some("ssh://git@bitbucket.example.com/org/repo.git"),
         );
 
         let mut out = Vec::new();
@@ -1824,7 +1823,7 @@ mod tests {
             return;
         }
 
-        let (root, keeper, loser, unique_oid) = consolidate_fixture("consolidate-apply");
+        let (root, _keeper, loser, unique_oid) = consolidate_fixture("consolidate-apply");
         let mut opts = options(&root);
         opts.duplicates = DuplicateMode::Consolidate;
         opts.apply = true;
@@ -1887,7 +1886,7 @@ mod tests {
 
         init_repo(
             &at(&root, &["old", "a", "repo1"]),
-            Some("git@bitbucket.org:pplcs/repo1.git"),
+            Some("git@bitbucket.org:team/repo1.git"),
         );
         init_repo(
             &at(&root, &["old", "b", "repo2"]),
@@ -1895,7 +1894,7 @@ mod tests {
         );
         init_repo(
             &at(&root, &["old", "c", "duplicate"]),
-            Some("git@bitbucket.org:pplcs/repo1.git"),
+            Some("git@bitbucket.org:team/repo1.git"),
         );
         init_repo(
             &at(&root, &["old", "d", "googlesource"]),
@@ -1952,7 +1951,7 @@ mod tests {
         assert_eq!(row(&["old", "a", "repo1"])[0], "move");
         assert_eq!(
             Path::new(&row(&["old", "a", "repo1"])[3]),
-            at(&root, &["bitbucket", "pplcs", "repo1"]).as_path()
+            at(&root, &["bitbucket", "team", "repo1"]).as_path()
         );
         assert_eq!(
             Path::new(&row(&["old", "d", "googlesource"])[3]),
@@ -1972,7 +1971,7 @@ mod tests {
         // The misplaced `github/org/conflict` moves out of the way first, so
         // `old/g/conflict` can then take its place in the same run.
         assert_eq!(summary.moved, 6);
-        assert!(at(&root, &["bitbucket", "pplcs", "repo1"]).is_dir());
+        assert!(at(&root, &["bitbucket", "team", "repo1"]).is_dir());
         assert!(at(&root, &["gitlab", "group", "sub", "project"]).is_dir());
         assert!(at(&root, &["googlesource", "crypto"]).is_dir());
         assert!(at(&root, &["github", "org", "parent"]).is_dir());
