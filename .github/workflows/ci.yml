@@ -16,6 +16,11 @@ permissions:
   contents: read
   security-events: write
 
+env:
+  # Belt and braces: the project hooks also self-guard on CI, but never run
+  # project hooks here. Each job installs the tool it needs.
+  MISE_NO_HOOKS: "1"
+
 jobs:
   check-label:
     runs-on: ubuntu-latest
