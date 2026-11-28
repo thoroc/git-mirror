@@ -16,6 +16,16 @@ permissions:
   contents: read
   security-events: write
 
+env:
+  # Belt and braces: the project hooks also self-guard on CI, but never run
+  # project hooks here. Each job installs the tool it needs.
+  MISE_NO_HOOKS: "1"
+  # The important guard: make mise ignore every tool in mise.toml except the
+  # one this workflow installs. Otherwise even with hooks off, resolving a shim
+  # can auto-install the whole toolchain (cargo-audit/cargo-tarpaulin compile
+  # from source on Windows and add ~10 minutes to the job).
+  MISE_ENABLE_TOOLS: "rust"
+
 jobs:
   check-label:
     runs-on: ubuntu-latest
@@ -55,16 +65,19 @@ jobs:
         with:
           install_args: "rust"
 
-      - name: Cache cargo registry, git and target
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      # Replaces actions/cache for target/, ~/.cargo/registry and ~/.cargo/git.
+      # mbx prunes the target before saving and keys restored state against the
+      # rustc identity, which the install step above has already put on PATH.
+      - name: Cache Rust compilation
+        uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd # v1.7.4
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
+          version: "1.31.0"
+          github-cache-mode: target
+          cache-generation: mbx-experiment-1
+          save-on-pull-request: true
+
+      - name: Show mbx version
+        run: mbx --version
 
       - name: Run fmt check
         run: cargo fmt -- --check
@@ -73,7 +86,7 @@ jobs:
         run: cargo clippy -- -D warnings
 
       - name: Run unit and BDD tests
-        run: cargo test --workspace --all-features -- --nocapture
+        run: mbx test --workspace --all-features
 
   security-audit:
     needs: check-label
@@ -90,7 +103,9 @@ jobs:
           install_args: "rust"
 
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit
 
       - name: Run security audit
         run: cargo audit
@@ -111,7 +126,9 @@ jobs:
           install_args: "rust"
 
       - name: Install cargo-tarpaulin
-        run: cargo install cargo-tarpaulin --locked
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-tarpaulin
 
       - name: Generate coverage
         run: cargo tarpaulin --out Xml --output-dir coverage
@@ -126,6 +143,9 @@ jobs:
     needs: check-label
     if: needs.check-label.outputs.skip-ci != 'true'
     runs-on: ubuntu-latest
+    env:
+      # The workflow default is Rust-only; this job needs Trivy instead.
+      MISE_ENABLE_TOOLS: "aqua:aquasecurity/trivy"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
