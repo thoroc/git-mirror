@@ -29,7 +29,7 @@ hooks {
     ["pre-push"] {
         steps {
             ["cargo-test"] {
-                glob = "**/*.rs"
+                glob = "**"
                 check = "cargo test --workspace --all-features --quiet"
             }
         }

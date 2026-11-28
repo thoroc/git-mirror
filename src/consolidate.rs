@@ -517,10 +517,10 @@ mod tests {
     fn test_slug_for() {
         assert_eq!(
             slug_for(
-                Path::new("/projects/novamedia/Atlas/aws_authenticator"),
+                Path::new("/projects/example/team/service"),
                 Path::new("/projects")
             ),
-            "novamedia-atlas-aws-authenticator"
+            "example-team-service"
         );
     }
 }

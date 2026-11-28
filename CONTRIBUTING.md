@@ -9,6 +9,7 @@ Quick notes
 - The Rust implementation lives in `src/`. Contributions (bug fixes, parsing improvements, tests) are welcome.
 - To run locally during development: `cargo run -- <repo> --print-cd`.
 - Consider adding unit tests for parsing edge cases; run tests with `cargo test`.
+- User-visible CLI behaviour is specified with Cucumber/Gherkin in `tests/features/`; see [Behaviour tests (BDD)](#behaviour-tests-bdd).
 
 Setting up release automation
 -----------------------------
@@ -84,6 +85,25 @@ Dependency updates
 - A weekly `lockFileMaintenance` PR refreshes the whole lock file (`cargo update`) and is merged manually. It prevents per-package updates from failing on a stale transitive crate (Renovate's `cargo update -p …` cannot move an already-locked transitive dependency).
 - All GitHub Actions are pinned by commit SHA. `helpers:pinGitHubActionDigests` keeps them pinned; Renovate then bumps digests instead of tags. Rust is installed through mise (`jdx/mise-action`, pinned by SHA, reading `mise.toml`/`mise.lock`) rather than `dtolnay/rust-toolchain`, whose own source downloads and runs `rustup-init` from a mutable ref (Plumber `ISSUE-714`) — a fetch SHA-pinning the action cannot cover. Actions from owners we use are allowlisted in `.plumber.yaml` so a bump does not surface a fresh owner-trust finding.
 - **The Renovate GitHub App still needs to be installed on this repository** — the config file alone doesn't activate it. Install it at <https://github.com/apps/renovate> (or run it self-hosted via a scheduled GitHub Actions workflow) and grant it access to this repo.
+
+Behaviour tests (BDD)
+---------------------
+
+User-visible behaviour is specified with Cucumber/Gherkin under `tests/features/`.
+The scenarios are executable documentation: they drive the compiled binary
+against isolated temporary projects trees and assert files, git refs, reports,
+stdout, stderr and exit codes. Implementation details live in
+`tests/steps/mod.rs`; the runner is `tests/bdd.rs` (`harness = false`).
+
+```sh
+cargo test --test bdd                 # behaviour suite only
+cargo test --workspace --all-features # everything, as CI runs it
+```
+
+Add or update a `.feature` scenario when changing observable behaviour. Keep
+scenarios black-box; if a behaviour cannot be observed from the CLI, it belongs
+in a unit test instead. See `tests/features/README.md` for the layout, the
+`{root}` placeholder convention, and the `@known-issue` tag.
 
 Troubleshooting
 ---------------

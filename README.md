@@ -244,8 +244,8 @@ Example rows (`detail` is empty for plain moves):
 
 ```tsv
 status	current	origin	target	detail
-duplicate	/home/me/Projects/old/error-queue-scheduler-copy	git@bitbucket.org:pplcs/error-queue-scheduler.git	/home/me/Projects/bitbucket/pplcs/error-queue-scheduler	/home/me/Projects/old/error-queue-scheduler
-conflict	/home/me/Projects/old/api-gateway	ssh://git@bitbucket.uk.example.com:2222/awstl/api-gateway.git	/home/me/Projects/bitbucket/awstl/api-gateway	 with the same remote
+duplicate	/home/me/Projects/old/example-service-copy	git@bitbucket.org:team/example-service.git	/home/me/Projects/bitbucket/team/example-service	/home/me/Projects/old/example-service
+conflict	/home/me/Projects/old/another-service	ssh://git@bitbucket.example.com:2222/team/another-service.git	/home/me/Projects/bitbucket/team/another-service	 with the same remote
 ```
 
 ### Host mapping
@@ -266,7 +266,7 @@ The first path segment is derived from the remote host:
 | anything else | first DNS label (`git.example.com` -> `git`) |
 
 Use `--full-host` to keep the full domain instead, for example
-`~/Projects/bitbucket.uk.example.com/qa/repo`.
+`~/Projects/bitbucket.example.com/qa/repo`.
 
 ## Shell helpers
 

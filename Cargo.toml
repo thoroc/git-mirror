@@ -11,3 +11,16 @@ anyhow = "1"
 owo-colors = "4"
 dirs = "7"
 dialoguer = "0.12"
+
+[dev-dependencies]
+cucumber = "0.21"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+# Gherkin scenarios are executable documentation of the CLI behaviour. The
+# custom harness lets Cucumber report scenario-by-scenario instead of libtest's
+# one-line-per-test output.
+[[test]]
+name = "bdd"
+path = "tests/bdd.rs"
+harness = false
