@@ -26,6 +26,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Belt and braces: the project hooks also self-guard on CI, but never run
+  # project hooks here. This job installs kingfisher explicitly.
+  MISE_NO_HOOKS: "1"
+  MISE_ENABLE_TOOLS: "github:mongodb/kingfisher"
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
