@@ -36,10 +36,10 @@ jobs:
         id: check
         run: |
           if ${{ contains(github.event.pull_request.labels.*.name, 'autorelease: pending') }}; then
-            echo "skip-ci=true" >> $GITHUB_OUTPUT
+            echo "skip-ci=true" >> "$GITHUB_OUTPUT"
             echo "Skipping CI for autorelease PR"
           else
-            echo "skip-ci=false" >> $GITHUB_OUTPUT
+            echo "skip-ci=false" >> "$GITHUB_OUTPUT"
           fi
 
   build:
