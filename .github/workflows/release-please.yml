@@ -83,10 +83,20 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
+      # Rust comes from mise (pinned in mise.toml/mise.lock) rather than
+      # dtolnay/rust-toolchain, whose action source downloads and runs
+      # rustup-init from a mutable ref (Plumber ISSUE-714). Same rationale as
+      # Kingfisher and Trivy in kingfisher.yml.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          targets: ${{ matrix.target }}
+          install_args: "rust"
+
+      # mise.toml pins the host toolchain only; each release target adds its
+      # own std component on the runner rather than widening the developer
+      # toolchain for everyone.
+      - name: Add release target
+        run: rustup target add ${{ matrix.target }}
 
       - name: Install cross-compiler for ARM64 (Linux)
         if: matrix.os == 'ubuntu-latest' && matrix.target == 'aarch64-unknown-linux-gnu'

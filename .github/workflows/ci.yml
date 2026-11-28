@@ -45,8 +45,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Rust comes from mise (pinned in mise.toml/mise.lock) rather than
+      # dtolnay/rust-toolchain, whose action source downloads and runs
+      # rustup-init from a mutable ref (Plumber ISSUE-714). Same rationale as
+      # Kingfisher and Trivy in kingfisher.yml. mise.toml requests the rustfmt
+      # and clippy components, so there is no separate `rustup component add`.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          install_args: "rust"
 
       - name: Cache cargo registry, git and target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -58,9 +65,6 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
-
-      - name: Install rustfmt and clippy
-        run: rustup component add rustfmt clippy
 
       - name: Run fmt check
         run: cargo fmt -- --check
@@ -81,7 +85,9 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          install_args: "rust"
 
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked
@@ -100,7 +106,9 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          install_args: "rust"
 
       - name: Install cargo-tarpaulin
         run: cargo install cargo-tarpaulin --locked

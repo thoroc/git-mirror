@@ -52,15 +52,5 @@
       // policy is documented, not just assumed.
       matchUpdateTypes: ["major"],
     },
-    {
-      // dtolnay/rust-toolchain tracks a moving branch, and Plumber's
-      // ISSUE-714 matches its source fetching a mutable ref — SHA-pinning it
-      // does not clear that finding, it only re-attributes it to the new ref
-      // and blocks the PR. Leave it untouched until Rust is installed through
-      // mise (which mise.toml already pins) like Kingfisher and Trivy.
-      matchManagers: ["github-actions"],
-      matchPackageNames: ["dtolnay/rust-toolchain"],
-      enabled: false,
-    },
   ],
 }

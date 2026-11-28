@@ -15,5 +15,4 @@ github:
       # own updates for these actions are still gated by CI and Plumber.
       includePlumberDefaults: true
       trustedGithubActions:
-        - jdx/mise-action # installs the toolchain from mise.toml
-        - dtolnay/rust-toolchain # installs the Rust toolchain in CI/release
+        - jdx/mise-action # installs the pinned toolchain, Rust included
