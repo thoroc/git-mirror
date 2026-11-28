@@ -55,16 +55,19 @@ jobs:
         with:
           install_args: "rust"
 
-      - name: Cache cargo registry, git and target
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      # Replaces actions/cache for target/, ~/.cargo/registry and ~/.cargo/git.
+      # mbx prunes the target before saving and keys restored state against the
+      # rustc identity, which the install step above has already put on PATH.
+      - name: Cache Rust compilation
+        uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd # v1.7.4
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
+          version: "1.31.0"
+          github-cache-mode: target
+          cache-generation: mbx-experiment-1
+          save-on-pull-request: true
+
+      - name: Show mbx version
+        run: mbx --version
 
       - name: Run fmt check
         run: cargo fmt -- --check
@@ -73,7 +76,7 @@ jobs:
         run: cargo clippy -- -D warnings
 
       - name: Run unit and BDD tests
-        run: cargo test --workspace --all-features -- --nocapture
+        run: mbx test --workspace --all-features
 
   security-audit:
     needs: check-label
