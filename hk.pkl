@@ -5,6 +5,13 @@ local linters = new Mapping<String, Step> {
     ["cargo-fmt"] = Builtins.cargo_fmt
     ["cargo-clippy"] = Builtins.cargo_clippy
     ["shellcheck"] = Builtins.shellcheck
+    ["jactionlint"] {
+        glob = ".github/workflows/*.yml"
+        // Check the whole repository so cross-file context is correct; the
+        // glob only decides when the step runs. The profile comes from
+        // .github/jactionlint.yaml, shared with the CI action.
+        check = "jactionlint"
+    }
     // hk added an official Builtins.kingfisher upstream (jdx/hk#1160), but it's
     // unreleased as of hk v1.54.1 — switch to it once a release contains it.
     // Meanwhile: --staged scans the synthesized staged diff (not the raw

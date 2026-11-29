@@ -1,0 +1,2 @@
+# Keep the pre-commit hook and CI on the same rule profile.
+profile: correctness
