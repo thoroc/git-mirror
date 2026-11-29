@@ -15,6 +15,7 @@ github:
       # own updates for these actions are still gated by CI and Plumber.
       includePlumberDefaults: true
       trustedGithubActions:
+        - agent-sh/agnix # validates agent configs in CI
         - jdx/mise-action # installs the pinned toolchain, Rust included
         - taiki-e/install-action # prebuilt cargo-audit/cargo-tarpaulin binaries
         - jdx/jactionlint # lints the workflow files on every PR

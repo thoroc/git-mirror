@@ -12,6 +12,9 @@ on:
       - 'tests/**'
       - 'mise.toml'
       - 'mise.lock'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - '.agnix.toml'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -116,6 +119,11 @@ jobs:
 
       - name: Check for unused dependencies
         run: cargo machete
+
+      - name: Validate agent configs
+        uses: agent-sh/agnix@v0.62.0
+        with:
+          strict: 'true'
 
   coverage:
     needs: check-label

@@ -77,6 +77,14 @@ Secret scanning
   - **A real secret**: rotate/revoke it immediately, then remove it from the code. Don't baseline it.
   - **A false positive**: regenerate the baseline with `kingfisher scan . --manage-baseline --baseline-file .kingfisher-baseline.yml` (run from the repo root so paths match) and commit the updated file.
 
+Agent config linting
+--------------------
+
+`agnix` validates the agent instruction files (`AGENTS.md`, `CLAUDE.md`, and any
+OpenCode/Codex configuration). It runs in the pre-commit hook and in CI with
+`--strict`, using `.agnix.toml` to select the tools this repository uses. `mise
+install` provides the binary; run `agnix --strict .` after editing an agent file.
+
 Dependency hygiene
 ------------------
 
@@ -89,7 +97,7 @@ dependency.
 Dependency updates
 ------------------
 
-- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-tarpaulin`, `kingfisher`, `trivy`).
+- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-machete`, `cargo-tarpaulin`, `agnix-cli`, `kingfisher`, `trivy`).
 - All non-major updates (minor, patch, pin, digest) land in a single weekly PR across every ecosystem, to keep review overhead low. Major updates each get their own independent PR.
 - Renovate only looks for updates once a week: Monday, 00:00-03:59 UTC.
 - Non-major PRs automerge once CI and Plumber pass. Automerge uses `platformAutomerge: false` on purpose: this repo has no required status checks (the `main` ruleset is disabled), so GitHub's native auto-merge would merge without waiting for CI. Pre-1.0 packages (e.g. `pkl`, `dialoguer`) are excluded because SemVer allows breaking changes in `0.x` minor releases.

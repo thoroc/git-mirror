@@ -4,6 +4,16 @@ import "package://github.com/jdx/hk/releases/download/v1.54.0/hk@1.54.0#/Builtin
 local linters = new Mapping<String, Step> {
     ["cargo-fmt"] = Builtins.cargo_fmt
     ["cargo-clippy"] = Builtins.cargo_clippy
+    // Whole-project checks omit {{files}} so hk runs them across the workspace
+    // instead of passing only the staged subset.
+    ["cargo-machete"] {
+        glob = "**"
+        check = "cargo machete"
+    }
+    ["agnix"] {
+        glob = "**"
+        check = "agnix --strict"
+    }
     ["shellcheck"] = Builtins.shellcheck
     ["jactionlint"] {
         glob = ".github/workflows/*.yml"

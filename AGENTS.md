@@ -2,8 +2,9 @@
 
 Guidance for coding agents working in this repository. User-facing behaviour is
 documented in `README.md`; contributor, release and security process lives in
-`CONTRIBUTING.md`. Keep this file short and update it when commands or layout
-change.
+`CONTRIBUTING.md`. Claude Code reads `CLAUDE.md`, which takes precedence and
+imports this file; Codex and OpenCode read `AGENTS.md` directly. Keep this file
+short and update it when commands or layout change.
 
 ## Project
 
@@ -23,6 +24,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features   # unit and BDD tests
 cargo test --test bdd                   # behaviour suite only
 cargo machete                           # unused dependencies
+agnix --strict .                        # agent config lint
 cargo run -- <repo> --print-cd          # manual clone-path check
 ```
 
@@ -37,6 +39,7 @@ The BDD runner uses `harness = false` and ignores test-runner arguments.
 - `tests/features/*.feature` — black-box Gherkin behaviour contract.
 - `tests/steps/mod.rs` — step definitions and git fixtures.
 - `.context/findings/` — local, gitignored investigation records.
+- `.agnix.toml` — agent config lint rules for `AGENTS.md` and `CLAUDE.md`.
 
 ## Safety invariants
 
@@ -65,9 +68,12 @@ The BDD runner uses `harness = false` and ignores test-runner arguments.
 
 - Keep dependencies lean. Use `anyhow` at the edges and the typed `RemoteError`
   at the parser boundary. Run `cargo machete` after dependency changes.
-- Do not hand-edit `CHANGELOG.md`, `.release-please-manifest.json`, or generated
-  `.context/*-index.*` files. Use conventional commits; release-please owns
-  versions and changelog entries.
+- Agent instruction files are linted by `agnix` in hooks and CI. Update
+  `.agnix.toml` when adding a supported agent tool.
+- Leave `CHANGELOG.md`, `.release-please-manifest.json`, and generated
+  `.context/*-index.*` files to their generators: use conventional commits and
+  let release-please update versions and changelog entries, and rebuild the
+  finding index with the write-finding script instead of editing it directly.
 - Preserve the report schemas (`schema_version` in JSON) unless a schema change
   is intentional and covered by tests.
 - Prefer small, focused modules over growing `migrate.rs` further.
