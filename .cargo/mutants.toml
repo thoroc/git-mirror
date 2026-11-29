@@ -1,0 +1,6 @@
+# Keep local runs and CI consistent. The test suite includes the Cucumber/BDD
+# scenarios, which create temporary git repositories, so each mutant gets a
+# generous timeout.
+timeout_multiplier = 2.0
+build_timeout_multiplier = 3.0
+minimum_test_timeout = 60.0
