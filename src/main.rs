@@ -9,6 +9,7 @@ use dialoguer::Confirm;
 use owo_colors::OwoColorize;
 use std::env;
 use std::ffi::OsString;
+use std::path::Path;
 use std::process;
 
 #[derive(Parser)]
@@ -135,6 +136,26 @@ where
     args
 }
 
+/// Build a shell-safe `cd` command for `path`.
+///
+/// The result is uncoloured on purpose: it is printed for command substitution
+/// and `eval`, where ANSI escapes would corrupt the path.
+fn cd_command(path: &Path) -> String {
+    let mut escaped = String::with_capacity(path.as_os_str().len() + 8);
+
+    for character in path.display().to_string().chars() {
+        match character {
+            '\\' | '"' | '$' | '`' => {
+                escaped.push('\\');
+                escaped.push(character);
+            }
+            other => escaped.push(other),
+        }
+    }
+
+    format!("cd \"{escaped}\"")
+}
+
 fn main() {
     let cli = Cli::parse_from(normalize_args(env::args_os()));
 
@@ -247,9 +268,11 @@ fn run_clone(args: CloneArgs) {
         }
     };
 
-    // If the user only wants the cd command, print it and exit early
+    // If the user only wants the cd command, print it and exit early. The output
+    // is meant for `eval "$(git-mirror ... --print-cd)"`, so it must be
+    // uncoloured: ANSI escapes would become part of the path.
     if args.print_cd {
-        println!("{}", format!("cd \"{}\"", local.display()).green());
+        println!("{}", cd_command(&local));
         return;
     }
 
@@ -354,15 +377,15 @@ fn run_clone(args: CloneArgs) {
         .cyan()
     );
 
-    // Emit the path for use in shell aliases (e.g., mirror = "!git-mirror && cd $_")
+    // Emit the path as the last line for scripts and shell wrappers.
     println!("{}", local.display());
 }
 
 #[cfg(test)]
 mod tests {
-    use super::normalize_args;
+    use super::{cd_command, normalize_args};
     use std::ffi::OsString;
-
+    use std::path::Path;
     fn args(values: &[&str]) -> Vec<String> {
         normalize_args(values.iter().map(|v| OsString::from(*v)))
             .into_iter()
@@ -500,5 +523,20 @@ mod tests {
 
         let result = Cli::try_parse_from(["git-mirror", "migrate", "--report-format", "json"]);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_cd_command_is_uncoloured() {
+        let line = cd_command(Path::new("/tmp/a b/repo"));
+        assert_eq!(line, "cd \"/tmp/a b/repo\"");
+        assert!(!line.contains('\x1b'));
+    }
+
+    #[test]
+    fn test_cd_command_escapes_shell_metacharacters() {
+        assert_eq!(
+            cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash")),
+            "cd \"/tmp/a\\\"b/\\$HOME/\\`cmd\\`/back\\\\slash\""
+        );
     }
 }

@@ -1,13 +1,14 @@
 # git-mirror
 
 [![CI](https://github.com/thoroc/git-mirror/actions/workflows/ci.yml/badge.svg)](https://github.com/thoroc/git-mirror/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.4.6-blue)](https://github.com/thoroc/git-mirror/releases)
+[![Version](https://img.shields.io/github/v/release/thoroc/git-mirror)](https://github.com/thoroc/git-mirror/releases)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-orange)](https://www.rust-lang.org/)
 
 Rust CLI to clone a GitHub/GitLab (or other Git) repo to `~/Projects` while keeping a tree
-structure close to the remote URL. If the project already exists locally the CLI can
-be used to print commands for updating or changing directory instead of cloning.
+structure close to the remote URL. If the project already exists locally, git-mirror
+fetches updates instead of cloning again. `--print-cd` prints the computed path for
+shell functions and does not touch the filesystem.
 
 ## Why use git-mirror?
 
@@ -16,7 +17,7 @@ Organizing cloned repositories consistently is tedious. git-mirror automates thi
 - **Smart directory structure** - Mirrors the remote URL structure locally (`~/Projects/github/owner/repo`)
 - **Works with any Git host** - GitHub, GitLab, Bitbucket, self-hosted instances, and other forges
 - **Migrate existing clones** - Reorganise an existing projects tree from each repository's `origin` remote
-- **Shell integration** - Print `cd` commands to jump straight into cloned repos
+- **Shell integration** - Print an uncoloured `cd` command to jump straight into cloned repos
 - **VS Code ready** - Optionally open repos in VS Code immediately after cloning
 - **Fast and lightweight** - Written in Rust for maximum performance
 
@@ -33,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/thoroc/git-mirror/main/install.sh |
 This will:
 - Detect your OS and architecture automatically
 - Download the latest release binary
-- Verify the checksum for security
+- Verify the checksum when the release provides one and `sha256sum`/`shasum` is available
 - Install to `~/.local/bin/git-mirror` (or custom location via `INSTALL_DIR` env var)
 
 Custom installation directory:
@@ -44,13 +45,13 @@ curl -fsSL https://raw.githubusercontent.com/thoroc/git-mirror/main/install.sh |
 
 ### Manual Installation
 
-Download the appropriate binary for your system from the [latest release](https://github.com/thoroc/git-mirror/releases/latest). Archive names include the version tag, e.g. for `v0.4.6`:
+Download the appropriate binary for your system from the [latest release](https://github.com/thoroc/git-mirror/releases/latest). Archive names include the version tag, where `<VERSION>` is the release number (for example `0.5.1`):
 
-- **Linux x86_64**: `git-mirror-linux-x86_64-v0.4.6.tar.gz`
-- **Linux ARM64**: `git-mirror-linux-aarch64-v0.4.6.tar.gz`
-- **macOS Intel**: `git-mirror-macos-x86_64-v0.4.6.tar.gz`
-- **macOS Apple Silicon**: `git-mirror-macos-aarch64-v0.4.6.tar.gz`
-- **Windows**: `git-mirror-windows-x86_64-v0.4.6.zip`
+- **Linux x86_64**: `git-mirror-linux-x86_64-v<VERSION>.tar.gz`
+- **Linux ARM64**: `git-mirror-linux-aarch64-v<VERSION>.tar.gz`
+- **macOS Intel**: `git-mirror-macos-x86_64-v<VERSION>.tar.gz`
+- **macOS Apple Silicon**: `git-mirror-macos-aarch64-v<VERSION>.tar.gz`
+- **Windows**: `git-mirror-windows-x86_64-v<VERSION>.zip`
 
 Extract and move to a directory in your `PATH`:
 
@@ -79,19 +80,17 @@ cargo run -- <repo> --print-cd
 
 ### Git Alias (Optional)
 
-The quick-install script (above) configures a `git mirror` alias automatically:
-
-```toml
-[alias]
-  mirror = "!git-mirror \"$@\" && cd \"$_\""
-```
-
-Like calling the binary directly, this alias cannot change your parent shell's working directory (see the `cd` caveat under Notes below) — use `--print-cd` with `eval` for that. If you installed manually and want the alias, add a plain version to `~/.gitconfig` yourself:
+The quick-install script (above) configures a plain `git mirror` alias:
 
 ```toml
 [alias]
   mirror = "!git-mirror"
 ```
+
+A git alias runs in a subshell, so it cannot change your current directory. To move
+your shell into the cloned repo, use the `--print-cd` helpers under
+[Shell helpers](#shell-helpers). If you installed manually and want the alias, add it
+to `~/.gitconfig` yourself.
 
 After installing, you can call `git-mirror` directly (or `git mirror` if you set the alias).
 
@@ -136,7 +135,7 @@ Basic CLI options:
 
 - `-r, --root <ROOT>`     - Root directory where projects are stored (default: `~/Projects`).
   Example: `git-mirror --root ~/Work git@github.com:owner/repo.git`
-- `--print-cd`            - Print a shell-friendly `cd` command pointing to the repo local path.
+- `--print-cd`            - Print a shell-friendly, uncoloured `cd` command and exit without cloning or fetching.
   Example: `git-mirror --print-cd git@github.com:owner/repo.git`
 - `--dry-run`             - Dry run: show commands without executing.
   Example: `git-mirror --dry-run git@github.com:owner/repo.git`
@@ -166,7 +165,7 @@ Notes:
   eval (git-mirror git@github.com:owner/repo.git --print-cd)
   ```
 
-- If you want only the `cd` (without opening an editor), use `--print-cd`.
+- If you want only the path (without cloning, fetching or opening an editor), use `--print-cd`.
 
 ## Migrating existing clones
 
@@ -214,9 +213,10 @@ fetched into the keeper as `migration/<YYYY-MM-DD>/<slug>/<branch>`; stashes
 become `.../stash-<n>` and a detached HEAD becomes `.../detached-<sha>`. Dirty
 tracked changes are written to `worktree.patch`, untracked files are copied under
 `untracked/`, and the source checkout is moved (not deleted) to
-`<archive-dir>/<date>/<slug>/source`. Refs that are already on `origin` are not
-imported, and nested repositories are left in place. Without `--apply`, the same
-mode only reports what would be imported and archived.
+`<archive-dir>/<date>/<slug>/source`. Branch refs already reachable from `origin`
+are not imported. When `--include-nested` is used and the source contains nested
+repositories, the source is left in place instead of being archived. Without
+`--apply`, the same mode only reports what would be imported and archived.
 
 Typical workflow:
 
@@ -244,7 +244,7 @@ Example rows (`detail` is empty for plain moves):
 
 ```tsv
 status	current	origin	target	detail
-duplicate	/home/me/Projects/old/example-service-copy	git@bitbucket.org:team/example-service.git	/home/me/Projects/bitbucket/team/example-service	/home/me/Projects/old/example-service
+duplicate	/home/me/Projects/old/example-service-copy	git@bitbucket.org:team/example-service.git	/home/me/Projects/bitbucket/team/example-service	keeping /home/me/Projects/old/example-service (unique=3 dirty=1 stash=0 untracked=2 branches=2 last=2026-11-20)
 conflict	/home/me/Projects/old/another-service	ssh://git@bitbucket.example.com:2222/team/another-service.git	/home/me/Projects/bitbucket/team/another-service	 with the same remote
 ```
 
@@ -276,7 +276,11 @@ Bash / Zsh:
 
 ```sh
 git_mirror_cd() {
-  eval "$(git-mirror "$1" --print-cd ${2:+--root "$2"})"
+  if [ -n "${2:-}" ]; then
+    eval "$(git-mirror "$1" --print-cd --root "$2")"
+  else
+    eval "$(git-mirror "$1" --print-cd)"
+  fi
 }
 ```
 
@@ -285,11 +289,11 @@ Fish:
 ```fish
 function git_mirror_cd
   set -l repo $argv[1]
-  set -l root_arg ''
   if test (count $argv) -ge 2
-    set root_arg "--root $argv[2]"
+    eval (git-mirror $repo --print-cd --root $argv[2])
+  else
+    eval (git-mirror $repo --print-cd)
   end
-  eval (git-mirror $repo --print-cd $root_arg)
 end
 ```
 

@@ -185,21 +185,25 @@ main() {
 configure_git_alias() {
     log_info "Configuring git alias..."
 
-    # Define the alias command
-    ALIAS_CMD='!git-mirror "$@" && cd "$_"'
+    # Define the alias command. A git alias runs in a subshell, so it cannot
+    # change the parent shell's working directory; --print-cd is the way to do
+    # that (see the README shell helpers).
+    ALIAS_CMD='!git-mirror'
 
     # Check if mirror alias already exists
     EXISTING_ALIAS=$(git config --global alias.mirror 2>/dev/null || echo "")
 
     if [ -n "$EXISTING_ALIAS" ]; then
         log_warn "Git alias 'mirror' already exists: $EXISTING_ALIAS"
-        log_info "Would you like to update it to: $ALIAS_CMD"
-        log_info "To update manually, run: git config --global alias.mirror '$ALIAS_CMD'"
+        log_info "Leaving it unchanged. To replace it manually, run:"
+        log_info "  git config --global alias.mirror '$ALIAS_CMD'"
     else
         # Add the alias
         if git config --global alias.mirror "$ALIAS_CMD"; then
             log_info "✓ Git alias 'mirror' configured successfully!"
             log_info "You can now use: git mirror <repo-url>"
+            log_info "The alias runs in a subshell, so it cannot change your shell directory."
+            log_info "Use the --print-cd shell helper from the README for that."
         else
             log_warn "Failed to configure git alias. You can add it manually:"
             log_info "  git config --global alias.mirror '$ALIAS_CMD'"
