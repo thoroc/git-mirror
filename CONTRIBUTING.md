@@ -143,9 +143,11 @@ in a unit test instead. See `tests/features/README.md` for the layout, the
 Mutation testing
 ----------------
 
-`cargo-mutants` (`mutants.rs`) checks whether the tests catch small mutations in
-the code. CI runs it on changed lines for pull requests, and a sharded full run
-weekly or on demand.
+`cargo-mutants` (`.cargo/mutants.toml`) checks whether the tests catch small
+mutations in the code. CI mutates the changed lines of a pull request, and runs
+the sharded full sweep on every push to `main` and weekly. The push run matters
+because an in-diff PR run can only ever mutate the lines it touched, so it never
+checks how two individually green branches combine.
 
 Install it locally with `cargo install cargo-mutants`, then:
 
