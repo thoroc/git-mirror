@@ -6,6 +6,8 @@ rust = { version = "stable", components = ["rustfmt", "clippy"] }
 hk = "latest"
 pkl = "latest"
 shellcheck = "latest"
+# Lints the workflow files in the pre-commit hook; CI uses the jactionlint action.
+jactionlint = "latest"
 "cargo:cargo-audit" = "latest"
 "cargo:cargo-tarpaulin" = "latest"
 "github:mongodb/kingfisher" = "latest"
