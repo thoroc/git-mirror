@@ -10,7 +10,7 @@ github:
     githubActionMustComeFromAuthorizedSources:
       # Keep Plumber's curated list of trusted owners and extend it with the
       # third-party actions this repo relies on. Allowlisting by owner keeps
-      # dependency bumps (Renovate changes the pinned SHA on that line) from
+      # dependency bumps (Renovate changes the reference on that line) from
       # surfacing a fresh ISSUE-713 finding and blocking the PR. Renovate's
       # own updates for these actions are still gated by CI and Plumber.
       includePlumberDefaults: true
