@@ -9,6 +9,20 @@ on:
       - "Cargo.lock"
       - "src/**"
       - "tests/**"
+  # Merges need the same sweep as pull requests: a squashed PR can only ever
+  # mutate the lines it touched, so the combination of two individually green
+  # PRs is never checked otherwise, and the weekly cron leaves that gap open for
+  # up to seven days. Overlapping merges cancel: the concurrency group falls
+  # back to github.ref here, which is refs/heads/main.
+  push:
+    branches: [main]
+    paths:
+      - ".cargo/mutants.toml"
+      - ".github/workflows/mutants.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/**"
+      - "tests/**"
   schedule:
     # Weekly, Monday 05:47 UTC (offset from the other scheduled jobs).
     - cron: "47 5 * * 1"
