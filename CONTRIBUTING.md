@@ -101,6 +101,14 @@ with that exact toolchain (read from `Cargo.toml`, so the job cannot drift from
 the field it checks). The BDD suite is not part of that job: dev-dependency
 MSRVs may be newer than the binary's.
 
+Renovate proposes MSRV bumps through the `customManagers` regex entry in
+`.github/renovate.json`, because the cargo manager ignores `rust-version` by
+design. Those PRs are deliberately not automerged — raising the floor drops
+support for older compilers, which is a support decision, not a dependency bump.
+Do not add a `constraints.rust` value: Renovate derives the `rust` constraint
+for its own `cargo` runs from the `mise.toml` pin, and an explicit constraint
+takes precedence over that detection and would go stale as the pin moves.
+
 Dependency updates
 ------------------
 
