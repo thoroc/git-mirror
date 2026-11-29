@@ -18,6 +18,11 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.5'
         - 'jdx/mise-action@v4.3.0'
+    '.github/workflows/mutants.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'jdx/mise-action@v4.3.0'
+        - 'taiki-e/install-action@v2.90.11'
     '.github/workflows/plumber.yml':
         - 'actions/checkout@v7.0.1'
         - 'getplumber/plumber@v0.7.23'

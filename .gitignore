@@ -1,6 +1,8 @@
 dist/
 target/
 !env/target/
+mutants.out/
+git.diff
 # Editor configs
 .vscode/
 # opencode

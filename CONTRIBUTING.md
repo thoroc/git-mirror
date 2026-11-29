@@ -107,6 +107,24 @@ scenarios black-box; if a behaviour cannot be observed from the CLI, it belongs
 in a unit test instead. See `tests/features/README.md` for the layout, the
 `{root}` placeholder convention, and the `@known-issue` tag.
 
+Mutation testing
+----------------
+
+`cargo-mutants` (`mutants.rs`) checks whether the tests catch small mutations in
+the code. CI runs it on changed lines for pull requests, and a sharded full run
+weekly or on demand.
+
+Install it locally with `cargo install cargo-mutants`, then:
+
+```sh
+git diff origin/main.. > git.diff
+cargo mutants --in-diff git.diff --in-place
+```
+
+A full run can be sharded: `cargo mutants --shard 0/8 --baseline=skip --in-place`.
+Configuration lives in `.cargo/mutants.toml`; results are written to
+`mutants.out/`.
+
 Troubleshooting
 ---------------
 
