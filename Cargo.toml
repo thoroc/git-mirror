@@ -2,9 +2,13 @@
 name = "git-mirror"
 version = "0.5.1"
 edition = "2021"
-# Floor imposed by the resolved dependency graph (icu 2.4 requires 1.88), not a
-# promise to run on it: CI builds with the toolchain pinned in mise.toml and
-# rust-toolchain.toml, which is deliberately newer.
+# MSRV-aware dependency resolution: `cargo update` will not pick a crate whose
+# rust-version is above the floor below. Without it, a routine bump silently
+# raises the floor.
+resolver = "3"
+# Minimum supported Rust. Verified by the `msrv` CI job, which builds and
+# unit-tests with this exact toolchain; developers and every other job use the
+# pinned toolchain in mise.toml / rust-toolchain.toml, which is newer.
 rust-version = "1.88"
 
 [dependencies]

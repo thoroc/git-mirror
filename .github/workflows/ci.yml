@@ -91,6 +91,47 @@ jobs:
       - name: Run unit and BDD tests
         run: cargo test --workspace --all-features -- --nocapture
 
+  msrv:
+    needs: check-label
+    if: needs.check-label.outputs.skip-ci != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Rust comes from mise like every other job. The MSRV toolchain is added
+      # through the rustup that mise installs rather than widening mise.toml,
+      # which would download a second toolchain in every job.
+      - name: Install Rust
+        uses: jdx/mise-action@v4.3.0
+        with:
+          install_args: "rust"
+
+      # Read the floor from Cargo.toml so this job cannot drift from the
+      # rust-version it is supposed to verify.
+      - name: Resolve MSRV from Cargo.toml
+        id: msrv
+        run: |
+          MSRV=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' Cargo.toml)
+          if [ -z "$MSRV" ]; then
+            echo "::error::no rust-version in Cargo.toml"
+            exit 1
+          fi
+          echo "version=$MSRV" >> "$GITHUB_OUTPUT"
+
+      - name: Install the MSRV toolchain
+        run: rustup toolchain install "${{ steps.msrv.outputs.version }}" --profile minimal
+
+      # rust-toolchain.toml pins the developer toolchain; the explicit
+      # +<msrv> override is what makes this the rust-version check. Builds and
+      # unit tests only: dev-dependency MSRVs may be newer, and the shipped
+      # artifact is the binary.
+      - name: Build and unit-test on the MSRV
+        run: |
+          cargo +${{ steps.msrv.outputs.version }} build --all-features
+          cargo +${{ steps.msrv.outputs.version }} test --bins --all-features
+
   security-audit:
     needs: check-label
     if: needs.check-label.outputs.skip-ci != 'true'

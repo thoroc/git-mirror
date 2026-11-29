@@ -94,6 +94,13 @@ helpers and unreachable branches still need review and tests. `mise install`
 provides the tool locally; run `cargo machete` after adding or removing a
 dependency.
 
+The minimum supported Rust version is `rust-version` in `Cargo.toml`. It is
+enforced twice: `resolver = "3"` keeps `cargo update` from resolving a crate
+whose own MSRV is higher, and the `msrv` CI job builds and runs the unit tests
+with that exact toolchain (read from `Cargo.toml`, so the job cannot drift from
+the field it checks). The BDD suite is not part of that job: dev-dependency
+MSRVs may be newer than the binary's.
+
 Dependency updates
 ------------------
 

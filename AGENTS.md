@@ -82,6 +82,9 @@ The BDD runner uses `harness = false` and ignores test-runner arguments.
 
 Rust is pinned to an exact version, not `stable`: `mise.toml` (used by CI via
 `jdx/mise-action`) and `rust-toolchain.toml` (used by rustup) both name it, so
-bump them together. `Cargo.toml`'s `rust-version` records only the dependency
-floor and is not a CI-tested promise. If a toolchain change breaks the build,
-fix the code; do not downgrade dependencies or the pin to work around it.
+bump them together; `tests/toolchain_pin.rs` fails when they disagree.
+`Cargo.toml`'s `rust-version` is the minimum supported Rust, enforced two ways:
+`resolver = "3"` stops `cargo update` from taking a dependency above that floor,
+and the `msrv` CI job builds and runs unit tests on it. If a toolchain change
+breaks the build, fix the code; do not downgrade dependencies or the pin to work
+around it.
