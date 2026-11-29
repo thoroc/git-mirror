@@ -79,7 +79,7 @@ Secret scanning
 Dependency updates
 ------------------
 
-- [Renovate](https://github.com/renovatebot/renovate) is configured via `renovate.json5` at the repo root. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including keeping SHA-pinned actions' digests current), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `cargo-audit`, `cargo-tarpaulin`, `kingfisher`).
+- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including keeping SHA-pinned actions' digests current), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-tarpaulin`, `kingfisher`, `trivy`).
 - All non-major updates (minor, patch, pin, digest) land in a single weekly PR across every ecosystem, to keep review overhead low. Major updates each get their own independent PR.
 - Renovate only looks for updates once a week: Monday, 00:00-03:59 UTC.
 - Non-major PRs automerge once CI and Plumber pass. Automerge uses `platformAutomerge: false` on purpose: this repo has no required status checks (the `main` ruleset is disabled), so GitHub's native auto-merge would merge without waiting for CI. Pre-1.0 packages (e.g. `pkl`, `dialoguer`) are excluded because SemVer allows breaking changes in `0.x` minor releases.
