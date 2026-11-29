@@ -97,7 +97,7 @@ dependency.
 Dependency updates
 ------------------
 
-- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-machete`, `cargo-tarpaulin`, `agnix-cli`, `kingfisher`, `trivy`).
+- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers four ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-machete`, `cargo-tarpaulin`, `agnix-cli`, `kingfisher`, `trivy`), and `rust-toolchain.toml`. Rust is pinned to an exact version in both `mise.toml` and `rust-toolchain.toml`; Renovate bumps the pair in the same non-major PR, so do not edit one without the other.
 - All non-major updates (minor, patch, pin, digest) land in a single weekly PR across every ecosystem, to keep review overhead low. Major updates each get their own independent PR.
 - Renovate only looks for updates once a week: Monday, 00:00-03:59 UTC.
 - Non-major PRs automerge once CI and Plumber pass. Automerge uses `platformAutomerge: false` on purpose: this repo has no required status checks (the `main` ruleset is disabled), so GitHub's native auto-merge would merge without waiting for CI. Pre-1.0 packages (e.g. `pkl`, `dialoguer`) are excluded because SemVer allows breaking changes in `0.x` minor releases.

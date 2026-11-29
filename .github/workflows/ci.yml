@@ -12,6 +12,7 @@ on:
       - 'tests/**'
       - 'mise.toml'
       - 'mise.lock'
+      - 'rust-toolchain.toml'
       - 'AGENTS.md'
       - 'CLAUDE.md'
       - '.agnix.toml'

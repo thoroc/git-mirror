@@ -80,6 +80,8 @@ The BDD runner uses `harness = false` and ignores test-runner arguments.
 
 ## Toolchain
 
-`Cargo.lock` may require a newer `rustc` than the shell default. If `cargo`
-refuses because of MSRV, use an installed newer toolchain (`cargo +<version> …`)
-or run `mise install`; do not downgrade dependencies to work around it.
+Rust is pinned to an exact version, not `stable`: `mise.toml` (used by CI via
+`jdx/mise-action`) and `rust-toolchain.toml` (used by rustup) both name it, so
+bump them together. `Cargo.toml`'s `rust-version` records only the dependency
+floor and is not a CI-tested promise. If a toolchain change breaks the build,
+fix the code; do not downgrade dependencies or the pin to work around it.
