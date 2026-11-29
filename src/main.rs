@@ -140,8 +140,28 @@ where
 ///
 /// The result is uncoloured on purpose: it is printed for command substitution
 /// and `eval`, where ANSI escapes would corrupt the path.
-#[cfg(not(windows))]
 fn cd_command(path: &Path) -> String {
+    #[cfg(windows)]
+    {
+        windows_cd_command(path)
+    }
+    #[cfg(not(windows))]
+    {
+        posix_cd_command(path)
+    }
+}
+
+/// Windows paths use `\` as the separator, and neither `cmd.exe` nor PowerShell
+/// treats it as an escape inside double quotes.
+#[allow(dead_code)] // Used by Windows and exercised by tests on every platform.
+fn windows_cd_command(path: &Path) -> String {
+    format!("cd \"{}\"", path.display())
+}
+
+/// Escape the characters a POSIX shell would otherwise interpret inside the
+/// double-quoted `cd` argument.
+#[allow(dead_code)] // Used on POSIX and exercised by tests on every platform.
+fn posix_cd_command(path: &Path) -> String {
     let mut escaped = String::with_capacity(path.as_os_str().len() + 8);
 
     for character in path.display().to_string().chars() {
@@ -155,15 +175,6 @@ fn cd_command(path: &Path) -> String {
     }
 
     format!("cd \"{escaped}\"")
-}
-
-/// Build a shell-safe `cd` command for `path`.
-///
-/// Windows paths use `\` as the separator, and neither `cmd.exe` nor
-/// PowerShell treats it as an escape inside double quotes.
-#[cfg(windows)]
-fn cd_command(path: &Path) -> String {
-    format!("cd \"{}\"", path.display())
 }
 
 fn main() {
@@ -393,7 +404,7 @@ fn run_clone(args: CloneArgs) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cd_command, normalize_args};
+    use super::{cd_command, normalize_args, posix_cd_command, windows_cd_command};
     use std::ffi::OsString;
     use std::path::Path;
     fn args(values: &[&str]) -> Vec<String> {
@@ -543,20 +554,36 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(windows))]
-    fn test_cd_command_escapes_shell_metacharacters() {
+    fn test_posix_cd_command_escapes_shell_metacharacters() {
         assert_eq!(
-            cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash")),
+            posix_cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash")),
             "cd \"/tmp/a\\\"b/\\$HOME/\\`cmd\\`/back\\\\slash\""
         );
     }
 
     #[test]
+    fn test_windows_cd_command_preserves_separators() {
+        assert_eq!(
+            windows_cd_command(Path::new(r"C:\Users\me\repo")),
+            "cd \"C:\\Users\\me\\repo\""
+        );
+    }
+
+    #[test]
+    #[cfg(not(windows))]
+    fn test_cd_command_uses_posix_escaping() {
+        assert_eq!(
+            cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash")),
+            posix_cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash"))
+        );
+    }
+
+    #[test]
     #[cfg(windows)]
-    fn test_cd_command_preserves_windows_separators() {
+    fn test_cd_command_uses_windows_escaping() {
         assert_eq!(
             cd_command(Path::new(r"C:\Users\me\repo")),
-            "cd \"C:\\Users\\me\\repo\""
+            windows_cd_command(Path::new(r"C:\Users\me\repo"))
         );
     }
 }
