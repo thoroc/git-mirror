@@ -50,6 +50,10 @@ provenance = "cosign"
 version = "0.23.0"
 backend = "cargo:cargo-audit"
 
+[[tools."cargo:cargo-machete"]]
+version = "0.10.1"
+backend = "cargo:cargo-machete"
+
 [[tools."cargo:cargo-tarpaulin"]]
 version = "0.37.6"
 backend = "cargo:cargo-tarpaulin"

@@ -22,6 +22,7 @@ cargo fmt -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features   # unit and BDD tests
 cargo test --test bdd                   # behaviour suite only
+cargo machete                           # unused dependencies
 cargo run -- <repo> --print-cd          # manual clone-path check
 ```
 
@@ -63,7 +64,7 @@ The BDD runner uses `harness = false` and ignores test-runner arguments.
 ## Change conventions
 
 - Keep dependencies lean. Use `anyhow` at the edges and the typed `RemoteError`
-  at the parser boundary.
+  at the parser boundary. Run `cargo machete` after dependency changes.
 - Do not hand-edit `CHANGELOG.md`, `.release-please-manifest.json`, or generated
   `.context/*-index.*` files. Use conventional commits; release-please owns
   versions and changelog entries.

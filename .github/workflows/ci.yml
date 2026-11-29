@@ -10,6 +10,8 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'tests/**'
+      - 'mise.toml'
+      - 'mise.lock'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -106,6 +108,14 @@ jobs:
 
       - name: Run security audit
         run: cargo audit
+
+      - name: Install cargo-machete
+        uses: taiki-e/install-action@v2.90.11
+        with:
+          tool: cargo-machete
+
+      - name: Check for unused dependencies
+        run: cargo machete
 
   coverage:
     needs: check-label

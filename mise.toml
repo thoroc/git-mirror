@@ -9,6 +9,7 @@ shellcheck = "latest"
 # Lints the workflow files in the pre-commit hook; CI uses the jactionlint action.
 jactionlint = "latest"
 "cargo:cargo-audit" = "latest"
+"cargo:cargo-machete" = "latest"
 "cargo:cargo-tarpaulin" = "latest"
 "github:mongodb/kingfisher" = "latest"
 # Installed through mise in CI (see .github/workflows/ci.yml) so the Trivy scan

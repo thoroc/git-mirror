@@ -77,6 +77,15 @@ Secret scanning
   - **A real secret**: rotate/revoke it immediately, then remove it from the code. Don't baseline it.
   - **A false positive**: regenerate the baseline with `kingfisher scan . --manage-baseline --baseline-file .kingfisher-baseline.yml` (run from the repo root so paths match) and commit the updated file.
 
+Dependency hygiene
+------------------
+
+CI runs `cargo machete` to flag crates declared in `Cargo.toml` but never used.
+It is a dependency check, not a dead-code detector: unused functions, test-only
+helpers and unreachable branches still need review and tests. `mise install`
+provides the tool locally; run `cargo machete` after adding or removing a
+dependency.
+
 Dependency updates
 ------------------
 
