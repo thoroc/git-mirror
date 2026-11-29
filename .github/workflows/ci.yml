@@ -50,7 +50,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -61,12 +61,12 @@ jobs:
       # Kingfisher and Trivy in kingfisher.yml. mise.toml requests the rustfmt
       # and clippy components, so there is no separate `rustup component add`.
       - name: Install Rust
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@v4.3.0
         with:
           install_args: "rust"
 
       - name: Cache cargo registry, git and target
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -90,17 +90,17 @@ jobs:
     if: needs.check-label.outputs.skip-ci != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@v4.3.0
         with:
           install_args: "rust"
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@v2.90.11
         with:
           tool: cargo-audit
 
@@ -112,18 +112,18 @@ jobs:
     if: needs.check-label.outputs.skip-ci != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@v4.3.0
         with:
           install_args: "rust"
 
       - name: Install cargo-tarpaulin
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@v2.90.11
         with:
           tool: cargo-tarpaulin
 
@@ -131,7 +131,7 @@ jobs:
         run: cargo tarpaulin --out Xml --output-dir coverage
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           files: coverage/cobertura.xml
           fail_ci_if_error: false
@@ -144,11 +144,11 @@ jobs:
       # The workflow default is Rust-only; this job needs Trivy instead.
       MISE_ENABLE_TOOLS: "aqua:aquasecurity/trivy"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - uses: jdx/mise-action@v4.3.0
         with:
           # Trivy is installed through mise (pinned in mise.lock) instead of
           # letting trivy-action run its bundled setup-trivy composite, whose
@@ -157,7 +157,7 @@ jobs:
           install_args: "aqua:aquasecurity/trivy"
 
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           # Trivy is already on PATH from the mise step above.
           skip-setup-trivy: true
@@ -167,6 +167,6 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@v4.39.5
         with:
           sarif_file: 'trivy-results.sarif'
