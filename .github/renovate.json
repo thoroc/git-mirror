@@ -1,6 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "constraints": {
+    "ghActionsLock": "v0.5.1"
+  },
   "timezone": "UTC",
   "schedule": ["* 0-3 * * 1"],
   "lockFileMaintenance": {
