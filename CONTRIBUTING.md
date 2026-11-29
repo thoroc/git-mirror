@@ -94,10 +94,25 @@ helpers and unreachable branches still need review and tests. `mise install`
 provides the tool locally; run `cargo machete` after adding or removing a
 dependency.
 
+The minimum supported Rust version is `rust-version` in `Cargo.toml`. It is
+enforced twice: `resolver = "3"` keeps `cargo update` from resolving a crate
+whose own MSRV is higher, and the `msrv` CI job builds and runs the unit tests
+with that exact toolchain (read from `Cargo.toml`, so the job cannot drift from
+the field it checks). The BDD suite is not part of that job: dev-dependency
+MSRVs may be newer than the binary's.
+
+Renovate proposes MSRV bumps through the `customManagers` regex entry in
+`.github/renovate.json`, because the cargo manager ignores `rust-version` by
+design. Those PRs are deliberately not automerged — raising the floor drops
+support for older compilers, which is a support decision, not a dependency bump.
+Do not add a `constraints.rust` value: Renovate derives the `rust` constraint
+for its own `cargo` runs from the `mise.toml` pin, and an explicit constraint
+takes precedence over that detection and would go stale as the pin moves.
+
 Dependency updates
 ------------------
 
-- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers three ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), and mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-machete`, `cargo-tarpaulin`, `agnix-cli`, `kingfisher`, `trivy`).
+- [Renovate](https://github.com/renovatebot/renovate) is configured via `.github/renovate.json`. It covers four ecosystems: Cargo (`Cargo.toml`/`Cargo.lock`), GitHub Actions (including regenerating `actions.lock`), mise (`mise.toml`/`mise.lock` — every tool: `rust`, `hk`, `pkl`, `shellcheck`, `jactionlint`, `cargo-audit`, `cargo-machete`, `cargo-tarpaulin`, `agnix-cli`, `kingfisher`, `trivy`), and `rust-toolchain.toml`. Rust is pinned to an exact version in both `mise.toml` and `rust-toolchain.toml`; Renovate bumps the pair in the same non-major PR, so do not edit one without the other.
 - All non-major updates (minor, patch, pin, digest) land in a single weekly PR across every ecosystem, to keep review overhead low. Major updates each get their own independent PR.
 - Renovate only looks for updates once a week: Monday, 00:00-03:59 UTC.
 - Non-major PRs automerge once CI and Plumber pass. Automerge uses `platformAutomerge: false` on purpose: this repo has no required status checks (the `main` ruleset is disabled), so GitHub's native auto-merge would merge without waiting for CI. Pre-1.0 packages (e.g. `pkl`, `dialoguer`) are excluded because SemVer allows breaking changes in `0.x` minor releases.

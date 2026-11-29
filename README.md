@@ -97,7 +97,8 @@ After installing, you can call `git-mirror` directly (or `git mirror` if you set
 ## Prerequisites
 
 - `git` installed and available on your `PATH`.
-- Rust toolchain (`rustc` and `cargo`) if you want to build from source.
+- Rust toolchain (`rustc` and `cargo`) if you want to build from source; the
+  pinned version is recorded in `rust-toolchain.toml` and `mise.toml`.
 - SSH keys configured for SSH-style remotes (if using `git@...` URLs).
 
 ## Quick start

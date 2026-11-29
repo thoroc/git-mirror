@@ -14,6 +14,12 @@ local linters = new Mapping<String, Step> {
         glob = "**"
         check = "agnix --strict"
     }
+    // Rust is pinned in both mise.toml (CI) and rust-toolchain.toml (rustup).
+    // The glob keeps the step to commits that touch either pin.
+    ["toolchain-pin"] {
+        glob = List("mise.toml", "rust-toolchain.toml")
+        check = "cargo test --quiet --test toolchain_pin"
+    }
     ["shellcheck"] = Builtins.shellcheck
     ["jactionlint"] {
         glob = ".github/workflows/*.yml"

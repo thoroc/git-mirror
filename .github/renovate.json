@@ -9,6 +9,17 @@
   "lockFileMaintenance": {
     "enabled": true
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Offer Rust MSRV bumps for rust-version in Cargo.toml. The cargo manager ignores this field by design, so it is extracted separately; the msrv CI job then builds and unit-tests with whatever floor is proposed.",
+      "managerFilePatterns": ["/^Cargo\\.toml$/"],
+      "matchStrings": ["rust-version\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "rust-version",
+      "versioningTemplate": "rust-release-channel"
+    }
+  ],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
@@ -20,6 +31,12 @@
     {
       "matchUpdateTypes": ["minor", "patch"],
       "matchCurrentVersion": "/^0/",
+      "automerge": false
+    },
+    {
+      "description": "Raising the MSRV drops support for older compilers, so a human decides even though the msrv job proves the build.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["rust-version"],
       "automerge": false
     },
     {

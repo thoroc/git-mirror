@@ -1,0 +1,8 @@
+# Same pin as mise.toml, for shells and tools that go through rustup rather
+# than mise. Without this, `cargo` resolved whatever rustup `stable` happened to
+# be (1.86 on a maintainer machine) and failed on a lockfile that needs 1.88.
+# Keep the channel in step with the `rust` entry in mise.toml; Renovate bumps
+# both.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]

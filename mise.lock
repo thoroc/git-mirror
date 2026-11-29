@@ -229,7 +229,7 @@ url = "https://github.com/apple/pkl/releases/download/0.33.1/pkl-windows-amd64.e
 url_api = "https://api.github.com/repos/apple/pkl/releases/assets/764390372"
 
 [[tools.rust]]
-version = "stable"
+version = "1.100.0"
 backend = "core:rust"
 
 [tools.rust.options]

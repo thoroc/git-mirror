@@ -2,7 +2,11 @@
 # Rust is installed through mise in CI (see .github/workflows/ci.yml) instead
 # of a toolchain action whose own source fetches rustup-init from a mutable ref
 # (Plumber ISSUE-714).
-rust = { version = "stable", components = ["rustfmt", "clippy"] }
+# Pinned to an exact version so CI and contributors cannot drift; "stable"
+# silently meant whatever each machine had installed. Keep in step with
+# rust-toolchain.toml (the same pin for rustup-only shells); Renovate bumps
+# both.
+rust = { version = "1.100.0", components = ["rustfmt", "clippy"] }
 hk = "latest"
 pkl = "latest"
 shellcheck = "latest"

@@ -2,6 +2,14 @@
 name = "git-mirror"
 version = "0.5.1"
 edition = "2021"
+# MSRV-aware dependency resolution: `cargo update` will not pick a crate whose
+# rust-version is above the floor below. Without it, a routine bump silently
+# raises the floor.
+resolver = "3"
+# Minimum supported Rust. Verified by the `msrv` CI job, which builds and
+# unit-tests with this exact toolchain; developers and every other job use the
+# pinned toolchain in mise.toml / rust-toolchain.toml, which is newer.
+rust-version = "1.88"
 
 [dependencies]
 clap = { version = "4.3", features = ["derive"] }
