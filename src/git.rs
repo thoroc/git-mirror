@@ -121,19 +121,6 @@ pub fn origin_url(repo_path: &Path) -> Result<Option<String>> {
     }
 }
 
-/// Build the commands to show when a repo already exists locally.
-/// If `print_cd` is true, return only the `cd` command, otherwise return `cd` + `git -C ... pull --ff-only`.
-#[cfg(test)]
-fn existing_repo_commands(local_path: &Path, print_cd: bool) -> String {
-    if print_cd {
-        format!("cd \"{}\"", local_path.display())
-    } else {
-        let cd = format!("cd \"{}\"", local_path.display());
-        let pull = format!("git -C \"{}\" pull --ff-only", local_path.display());
-        format!("{}\n{}", cd, pull)
-    }
-}
-
 /// Fetch an existing repository using `git -C <path> fetch --all --prune`
 pub fn fetch_repo(local_path: &Path, dry_run: bool) -> Result<()> {
     let git = git_binary()?;
@@ -196,10 +183,7 @@ fn open_in_vscode_with_writer<W: Write>(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        clone_repo_with_writer, existing_repo_commands, fetch_repo, open_in_vscode_with_writer,
-        repo_exists,
-    };
+    use super::{clone_repo_with_writer, fetch_repo, open_in_vscode_with_writer, repo_exists};
     use std::env;
     use std::fs;
 
@@ -232,30 +216,6 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(tmp.join(".git")).expect("create .git");
         assert!(repo_exists(&tmp));
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_existing_repo_commands_print_cd() {
-        let mut tmp = env::temp_dir();
-        tmp.push("git_mirror_existing_commands_cd_unit");
-        let _ = fs::remove_dir_all(&tmp);
-        fs::create_dir_all(&tmp).expect("create tmp");
-        let s = existing_repo_commands(&tmp, true);
-        assert!(s.starts_with("cd \""));
-        assert!(!s.contains("pull"));
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_existing_repo_commands_pull() {
-        let mut tmp = env::temp_dir();
-        tmp.push("git_mirror_existing_commands_pull_unit");
-        let _ = fs::remove_dir_all(&tmp);
-        fs::create_dir_all(&tmp).expect("create tmp");
-        let s = existing_repo_commands(&tmp, false);
-        assert!(s.contains("git -C"));
-        assert!(s.contains("pull --ff-only"));
         let _ = fs::remove_dir_all(&tmp);
     }
 

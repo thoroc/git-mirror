@@ -10,6 +10,11 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'tests/**'
+      - 'mise.toml'
+      - 'mise.lock'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - '.agnix.toml'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -106,6 +111,19 @@ jobs:
 
       - name: Run security audit
         run: cargo audit
+
+      - name: Install cargo-machete
+        uses: taiki-e/install-action@v2.90.11
+        with:
+          tool: cargo-machete
+
+      - name: Check for unused dependencies
+        run: cargo machete
+
+      - name: Validate agent configs
+        uses: agent-sh/agnix@v0.62.0
+        with:
+          strict: 'true'
 
   coverage:
     needs: check-label

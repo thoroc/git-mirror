@@ -1,0 +1,8 @@
+# Lint the agent instruction files this repository actually uses.
+tools = ["claude-code", "opencode", "codex"]
+exclude = ["target/**", ".git/**", ".context/**"]
+
+[rules]
+# Agent tool versions are managed by Renovate, not pinned in this file, so the
+# version-aware assumption notice would only add noise.
+disabled_rules = ["VER-001"]

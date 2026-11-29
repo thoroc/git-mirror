@@ -46,9 +46,17 @@ url = "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.7
 url_api = "https://api.github.com/repos/aquasecurity/trivy/releases/assets/713401033"
 provenance = "cosign"
 
+[[tools."cargo:agnix-cli"]]
+version = "0.62.0"
+backend = "cargo:agnix-cli"
+
 [[tools."cargo:cargo-audit"]]
 version = "0.23.0"
 backend = "cargo:cargo-audit"
+
+[[tools."cargo:cargo-machete"]]
+version = "0.10.1"
+backend = "cargo:cargo-machete"
 
 [[tools."cargo:cargo-tarpaulin"]]
 version = "0.37.6"
