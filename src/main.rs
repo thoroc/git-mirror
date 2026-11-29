@@ -140,6 +140,7 @@ where
 ///
 /// The result is uncoloured on purpose: it is printed for command substitution
 /// and `eval`, where ANSI escapes would corrupt the path.
+#[cfg(not(windows))]
 fn cd_command(path: &Path) -> String {
     let mut escaped = String::with_capacity(path.as_os_str().len() + 8);
 
@@ -154,6 +155,15 @@ fn cd_command(path: &Path) -> String {
     }
 
     format!("cd \"{escaped}\"")
+}
+
+/// Build a shell-safe `cd` command for `path`.
+///
+/// Windows paths use `\` as the separator, and neither `cmd.exe` nor
+/// PowerShell treats it as an escape inside double quotes.
+#[cfg(windows)]
+fn cd_command(path: &Path) -> String {
+    format!("cd \"{}\"", path.display())
 }
 
 fn main() {
@@ -533,10 +543,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn test_cd_command_escapes_shell_metacharacters() {
         assert_eq!(
             cd_command(Path::new("/tmp/a\"b/$HOME/`cmd`/back\\slash")),
             "cd \"/tmp/a\\\"b/\\$HOME/\\`cmd\\`/back\\\\slash\""
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn test_cd_command_preserves_windows_separators() {
+        assert_eq!(
+            cd_command(Path::new(r"C:\Users\me\repo")),
+            "cd \"C:\\Users\\me\\repo\""
         );
     }
 }
