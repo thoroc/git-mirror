@@ -4,3 +4,35 @@
 timeout_multiplier = 2.0
 build_timeout_multiplier = 3.0
 minimum_test_timeout = 60.0
+
+# Provably equivalent mutants: no test can tell them apart from the original
+# code, so excluding them is the only way to keep the mutation score honest.
+# Everything else that survives should get a test, not an entry here.
+#
+# Patterns are matched against the full `path:line:col: description` string that
+# `cargo mutants --list` prints, so do not anchor with `^`.
+exclude_re = [
+  # The exact-match arms sit above contains() guards that return the same label
+  # for the same host, so deleting an arm changes nothing.
+  'delete match arm "(github\.com|gitlab\.com|bitbucket\.org)" in host_label$',
+  # starts_with("phabricator.") can only match hosts whose first DNS label is
+  # "phabricator", which is what the fallback arm returns anyway.
+  'replace match guard host\.starts_with\("phabricator\."\) with false in host_label$',
+  # Removing the explicit csv arm falls through to `_ => Csv`, the same value.
+  'delete match arm Some\("csv"\) in ReportFormat::from_path$',
+  # Groups smaller than two are re-checked per remote below (`primary.len() <
+  # 2`), so skipping them here cannot change any outcome.
+  'replace < with > in analyze_duplicates$',
+  # `slug_for` trims '-' before measuring, so an 80-character candidate never
+  # ends in '-': truncating at exactly 80 cannot change it.
+  'replace > with >= in slug_for$',
+  # for-each-ref always emits both fields of %(refname:short)%00%(objectname),
+  # so the guard cannot see only one of them empty.
+  'replace \|\| with && in unique_branches$',
+  # The `HEAD` disjunct only picks a temporary ref instead of a direct
+  # refspec; both land the same OID on the same destination ref. cargo-mutants
+  # describes this and the OID-reuse check above identically, so the pattern
+  # also silences that one; its behaviour is pinned by
+  # `test_import_ref_reuses_an_already_imported_ref` instead.
+  'replace == with != in import_ref$',
+]

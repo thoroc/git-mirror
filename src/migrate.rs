@@ -280,7 +280,7 @@ struct DuplicatePlan {
 /// need it. Returns the summary; individual move failures are reported but do
 /// not abort the run.
 pub fn run(opts: &Options, out: &mut dyn Write, err: &mut dyn Write) -> Result<Summary> {
-    let color = opts.format == Format::Text && std::io::stdout().is_terminal();
+    let color = color_enabled(opts.format, std::io::stdout().is_terminal());
     let candidates = scan(&opts.root, opts)?;
     let plan = analyze_duplicates(&candidates, opts, err)?;
     let mut summary = Summary::default();
@@ -633,7 +633,7 @@ fn build_entry(
         return Ok(entry);
     }
 
-    if target.exists() || target.symlink_metadata().is_ok() {
+    if target_is_taken(target) {
         let key = candidate.remote_key.as_deref().unwrap_or("");
         let same_remote = git::origin_url(target)?
             .and_then(|url| util::parse_remote(&url).ok())
@@ -759,11 +759,16 @@ fn paths_equal(a: &Path, b: &Path) -> bool {
 
 fn unique_slug(base: &str, used: &mut Vec<String>) -> String {
     let mut candidate = base.to_string();
-    let mut suffix = 2;
 
-    while used.iter().any(|slug| slug == &candidate) {
-        candidate = format!("{base}-{suffix}");
-        suffix += 1;
+    // Bounded like `consolidate::unique_archive_dir`: an unbounded loop turns a
+    // pathological input into a hang instead of an answer.
+    if used.iter().any(|slug| slug == &candidate) {
+        for suffix in 2..1_000 {
+            candidate = format!("{base}-{suffix}");
+            if !used.iter().any(|slug| slug == &candidate) {
+                break;
+            }
+        }
     }
 
     used.push(candidate.clone());
@@ -862,6 +867,18 @@ fn apply_move(entry: &Entry, root: &Path) -> Result<()> {
 
     fs::prune_empty_parents(&entry.current, root);
     Ok(())
+}
+
+/// Colour is only for the human format on a real terminal: TSV is consumed by
+/// scripts and `--print-cd`-style capture, so it must stay plain even on a tty.
+fn color_enabled(format: Format, is_terminal: bool) -> bool {
+    format == Format::Text && is_terminal
+}
+
+/// A path is taken when it exists, or when it is a symlink of any kind: a
+/// dangling link still occupies the name, and moving onto it would destroy it.
+fn target_is_taken(path: &Path) -> bool {
+    path.exists() || path.symlink_metadata().is_ok()
 }
 
 fn paint(text: &str, code: &str, enabled: bool) -> String {
@@ -1070,6 +1087,18 @@ fn print_summary(summary: &Summary, apply: bool, out: &mut dyn Write) -> Result<
     Ok(())
 }
 
+/// Create the directories a report path needs. A bare file name has an empty
+/// parent, which `create_dir_all` would reject.
+fn create_parent_dirs(path: &Path) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            stdfs::create_dir_all(parent)
+                .with_context(|| format!("cannot create {}", parent.display()))?;
+        }
+    }
+    Ok(())
+}
+
 fn write_report(
     path: &Path,
     format: ReportFormat,
@@ -1077,12 +1106,7 @@ fn write_report(
     summary: &Summary,
     opts: &Options,
 ) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            stdfs::create_dir_all(parent)
-                .with_context(|| format!("cannot create {}", parent.display()))?;
-        }
-    }
+    create_parent_dirs(path)?;
 
     let mut file = stdfs::File::create(path)
         .with_context(|| format!("cannot create report {}", path.display()))?;
@@ -1268,7 +1292,9 @@ fn write_json_report<W: Write>(
 #[cfg(test)]
 mod tests {
     use super::{
-        compare_metrics, find_repos, is_excluded, run, write_report, DuplicateMode, Entry, Format,
+        analyze_duplicates, color_enabled, compare_metrics, create_parent_dirs, find_repos,
+        is_excluded, json_string, markdown_row, path_penalized, paths_equal, print_summary, run,
+        unique_slug, write_markdown_summary, write_report, Candidate, DuplicateMode, Entry, Format,
         Metrics, Options, ReportFormat, Status, Summary,
     };
     use std::cmp::Ordering;
@@ -1990,5 +2016,386 @@ mod tests {
         assert_eq!(Status::NoOrigin.as_str(), "no-origin");
         assert_eq!(Status::Unsupported.as_str(), "unsupported-remote");
         assert_eq!(Status::Root.as_str(), "root");
+    }
+
+    #[test]
+    fn test_display_impls_are_stable() {
+        assert_eq!(Format::Text.to_string(), "text");
+        assert_eq!(Format::Tsv.to_string(), "tsv");
+        assert_eq!(ReportFormat::Csv.to_string(), "csv");
+        assert_eq!(ReportFormat::Tsv.to_string(), "tsv");
+        assert_eq!(ReportFormat::Json.to_string(), "json");
+        assert_eq!(ReportFormat::Markdown.to_string(), "markdown");
+        assert_eq!(ReportFormat::Text.to_string(), "text");
+        assert_eq!(DuplicateMode::Report.to_string(), "report");
+        assert_eq!(DuplicateMode::Consolidate.to_string(), "consolidate");
+    }
+
+    #[test]
+    fn test_summary_records_every_status() {
+        let statuses = [
+            Status::Move,
+            Status::Moved,
+            Status::Ok,
+            Status::NoOrigin,
+            Status::Unsupported,
+            Status::Excluded,
+            Status::Duplicate,
+            Status::Consolidate,
+            Status::Consolidated,
+            Status::Collision,
+            Status::Conflict,
+            Status::Worktree,
+            Status::Unparsable,
+            Status::Failed,
+            Status::Root,
+        ];
+
+        let mut summary = Summary::default();
+        for status in statuses {
+            summary.record(status);
+        }
+
+        assert_eq!(summary.planned, 1, "Move");
+        assert_eq!(summary.moved, 1, "Moved");
+        assert_eq!(summary.already, 1, "Ok");
+        assert_eq!(summary.no_origin, 1, "NoOrigin");
+        assert_eq!(summary.unsupported, 1, "Unsupported");
+        assert_eq!(summary.excluded, 1, "Excluded");
+        assert_eq!(summary.duplicates, 1, "Duplicate");
+        assert_eq!(summary.consolidate_planned, 1, "Consolidate");
+        assert_eq!(summary.consolidated, 1, "Consolidated");
+        assert_eq!(
+            summary.conflicts, 2,
+            "Collision and Conflict share a counter"
+        );
+        assert_eq!(summary.worktrees, 1, "Worktree");
+        assert_eq!(summary.unparsable, 1, "Unparsable");
+        assert_eq!(summary.failed, 1, "Failed");
+        assert_eq!(summary.root, 1, "Root");
+    }
+
+    #[test]
+    fn test_color_enabled_only_for_text_on_a_terminal() {
+        assert!(color_enabled(Format::Text, true));
+        assert!(!color_enabled(Format::Text, false));
+        assert!(!color_enabled(Format::Tsv, true));
+        assert!(!color_enabled(Format::Tsv, false));
+    }
+
+    #[test]
+    fn test_compare_metrics_weighs_all_uncommitted_work() {
+        let a_path = Path::new("/a");
+        let b_path = Path::new("/b");
+
+        // dirty + stashes: 2 vs 3, so b is stronger even though a has the
+        // larger product.
+        let a = Metrics {
+            dirty: 1,
+            stashes: 1,
+            ..Default::default()
+        };
+        let b = Metrics {
+            dirty: 3,
+            ..Default::default()
+        };
+        assert_eq!(compare_metrics(&a, &b, a_path, b_path), Ordering::Less);
+
+        // Equal sums fall through to the stash count, which a wins.
+        let a = Metrics {
+            stashes: 1,
+            ..Default::default()
+        };
+        let b = Metrics {
+            dirty: 1,
+            ..Default::default()
+        };
+        assert_eq!(compare_metrics(&a, &b, a_path, b_path), Ordering::Greater);
+
+        // The sum is computed on both sides, so a stash-heavy checkout still
+        // loses to a stash-heavier one.
+        let a = Metrics {
+            stashes: 1,
+            ..Default::default()
+        };
+        let b = Metrics {
+            stashes: 2,
+            ..Default::default()
+        };
+        assert_eq!(compare_metrics(&a, &b, a_path, b_path), Ordering::Less);
+    }
+
+    #[test]
+    fn test_path_penalized_detects_backup_names() {
+        assert!(path_penalized(Path::new("/projects/github/org/repo-copy")));
+        assert!(path_penalized(Path::new("/projects/github/org/repo.bak")));
+        assert!(!path_penalized(Path::new("/projects/github/org/repo")));
+    }
+
+    #[test]
+    fn test_paths_equal_resolves_the_same_directory() {
+        let root = unique_root("paths_equal");
+        fs::create_dir_all(root.join("nested")).expect("create nested");
+
+        assert!(paths_equal(&root, &root));
+        assert!(paths_equal(&root, &root.join("nested").join("..")));
+        assert!(!paths_equal(&root, &root.join("missing")));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_create_parent_dirs_accepts_a_bare_file_name() {
+        // A relative report name has an empty parent, which create_dir_all
+        // rejects; it must be skipped rather than treated as a directory.
+        assert!(create_parent_dirs(Path::new("plan.json")).is_ok());
+
+        let root = unique_root("parent_dirs");
+        let nested = root.join("reports").join("nested").join("plan.json");
+        assert!(create_parent_dirs(&nested).is_ok());
+        assert!(root.join("reports").join("nested").is_dir());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_unique_slug_skips_every_used_suffix() {
+        let mut used = vec!["repo".to_string(), "repo-2".to_string()];
+
+        assert_eq!(unique_slug("repo", &mut used), "repo-3");
+
+        // A free base is used as-is even when a suffixed sibling is taken.
+        let mut taken_suffix = vec!["fresh-2".to_string()];
+        assert_eq!(unique_slug("fresh", &mut taken_suffix), "fresh");
+        assert_eq!(unique_slug("repo", &mut used), "repo-4");
+        assert_eq!(used, vec!["repo", "repo-2", "repo-3", "repo-4"]);
+    }
+
+    #[test]
+    fn test_find_repos_skips_the_archive() {
+        let root = unique_root("find_repos_archive");
+        fs::create_dir_all(root.join("old").join("repo").join(".git")).expect("create repo");
+        fs::create_dir_all(
+            root.join(".migration-archive")
+                .join("2026-01-01")
+                .join("repo")
+                .join(".git"),
+        )
+        .expect("create archived repo");
+
+        let found = find_repos(&root, true).expect("find_repos");
+
+        assert_eq!(found, vec![root.join("old").join("repo")]);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_target_is_taken_by_a_dangling_symlink() {
+        // Only Unix can create a dangling symlink without extra privileges.
+        #[cfg(unix)]
+        {
+            let root = unique_root("broken_symlink");
+            let link = root.join("github");
+            std::os::unix::fs::symlink(root.join("missing"), &link).expect("create symlink");
+
+            assert!(super::target_is_taken(&link));
+
+            let _ = fs::remove_dir_all(&root);
+        }
+    }
+
+    #[test]
+    fn test_markdown_row_escapes_pipes_and_newlines() {
+        let entry = Entry {
+            status: Status::Move,
+            current: PathBuf::from("/projects/a|b"),
+            origin: Some("https://example.com/org/repo.git".to_string()),
+            target: Some(PathBuf::from("/projects/target")),
+            detail: Some("line one\nline two".to_string()),
+        };
+
+        let row = markdown_row(&entry);
+
+        assert!(row.starts_with("| move |"), "unexpected row: {row}");
+        assert!(row.contains("a\\|b"), "pipe must be escaped: {row}");
+        assert!(row.contains("line one<br>line two"), "newline: {row}");
+        assert!(row.contains("/projects/target"), "target: {row}");
+    }
+
+    #[test]
+    fn test_json_string_escapes_control_characters_only() {
+        assert_eq!(
+            json_string("a b"),
+            "\"a b\"",
+            "a space is not a control char"
+        );
+        assert_eq!(json_string("a\u{1}b"), "\"a\\u0001b\"");
+        assert_eq!(json_string("say \"hi\""), "\"say \\\"hi\\\"\"");
+        assert_eq!(json_string("back\\slash"), "\"back\\\\slash\"");
+        assert_eq!(json_string("tab\there"), "\"tab\\there\"");
+    }
+
+    #[test]
+    fn test_print_summary_omits_zero_count_lines() {
+        let summary = Summary::default();
+        let mut out: Vec<u8> = Vec::new();
+
+        print_summary(&summary, false, &mut out).expect("print summary");
+        let text = String::from_utf8(out).expect("utf8");
+
+        assert!(!text.contains("Consolidated:"), "{text}");
+        assert!(!text.contains("Consolidation planned:"), "{text}");
+        assert!(!text.contains("Failed:"), "{text}");
+    }
+
+    #[test]
+    fn test_print_summary_shows_nonzero_lines() {
+        let summary = Summary {
+            consolidated: 2,
+            consolidate_planned: 3,
+            failed: 4,
+            ..Default::default()
+        };
+        let mut out: Vec<u8> = Vec::new();
+
+        print_summary(&summary, true, &mut out).expect("print summary");
+        let text = String::from_utf8(out).expect("utf8");
+
+        assert!(text.contains("Consolidated: 2"), "{text}");
+        assert!(text.contains("Consolidation planned: 3"), "{text}");
+        assert!(text.contains("Failed: 4"), "{text}");
+    }
+
+    #[test]
+    fn test_markdown_summary_omits_zero_count_lines() {
+        let summary = Summary::default();
+        let mut out: Vec<u8> = Vec::new();
+
+        write_markdown_summary(&mut out, &summary, false).expect("markdown summary");
+        let text = String::from_utf8(out).expect("utf8");
+
+        assert!(!text.contains("**Consolidated:**"), "{text}");
+        assert!(!text.contains("**Consolidation planned:**"), "{text}");
+        assert!(!text.contains("**Failed:**"), "{text}");
+    }
+
+    #[test]
+    fn test_markdown_summary_shows_nonzero_lines() {
+        let summary = Summary {
+            consolidated: 2,
+            consolidate_planned: 3,
+            failed: 4,
+            ..Default::default()
+        };
+        let mut out: Vec<u8> = Vec::new();
+
+        write_markdown_summary(&mut out, &summary, true).expect("markdown summary");
+        let text = String::from_utf8(out).expect("utf8");
+
+        assert!(text.contains("**Consolidated:** 2"), "{text}");
+        assert!(text.contains("**Consolidation planned:** 3"), "{text}");
+        assert!(text.contains("**Failed:** 4"), "{text}");
+    }
+
+    fn duplicate_options(root: &Path) -> Options {
+        Options {
+            root: root.to_path_buf(),
+            apply: false,
+            include_nested: false,
+            force: false,
+            full_host: false,
+            excludes: Vec::new(),
+            keeps: Vec::new(),
+            duplicates: DuplicateMode::Report,
+            archive_root: root.join(".migration-archive"),
+            format: Format::Text,
+            report: None,
+            report_format: ReportFormat::Csv,
+        }
+    }
+
+    fn candidate(path: &str, key: &str, target: &str) -> Candidate {
+        Candidate {
+            path: PathBuf::from(path),
+            origin: Some(format!("https://{key}")),
+            target: Some(PathBuf::from(target)),
+            remote_key: Some(key.to_string()),
+            status: None,
+        }
+    }
+
+    #[test]
+    fn test_analyze_duplicates_groups_by_remote_key() {
+        let root = unique_root("analyze_groups");
+        let candidates = vec![
+            candidate("/a", "github.com/org/repo", "/target/repo"),
+            candidate("/b", "github.com/org/repo", "/target/repo"),
+            candidate("/c", "gitlab.com/org/repo", "/target/repo"),
+        ];
+        let mut err: Vec<u8> = Vec::new();
+
+        let plan =
+            analyze_duplicates(&candidates, &duplicate_options(&root), &mut err).expect("analyze");
+
+        assert_eq!(plan.duplicates.len(), 1, "one duplicate, not a merged key");
+        assert!(
+            plan.collisions.contains_key(&2),
+            "the different remote is a collision"
+        );
+        assert!(
+            !plan.duplicates.contains_key(&2),
+            "a checkout with another remote must not join the duplicate group"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_analyze_duplicates_prefers_the_checkout_already_in_place() {
+        let root = unique_root("analyze_in_place");
+        let candidates = vec![
+            candidate("/target/repo", "github.com/org/repo", "/target/repo"),
+            candidate("/elsewhere/repo", "github.com/org/repo", "/target/repo"),
+        ];
+        let mut err: Vec<u8> = Vec::new();
+
+        let plan =
+            analyze_duplicates(&candidates, &duplicate_options(&root), &mut err).expect("analyze");
+
+        assert!(
+            plan.keepers.contains_key(&0),
+            "the checkout at its own target is the keeper: {:?}",
+            plan.keepers
+        );
+        assert!(
+            plan.duplicates.contains_key(&1),
+            "the other checkout is the duplicate"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_analyze_duplicates_skips_groups_with_one_checkout_per_remote() {
+        let root = unique_root("analyze_collision_only");
+        let candidates = vec![
+            candidate("/a", "github.com/org/repo", "/target/repo"),
+            candidate("/b", "gitlab.com/org/repo", "/target/repo"),
+        ];
+        let mut err: Vec<u8> = Vec::new();
+
+        let plan =
+            analyze_duplicates(&candidates, &duplicate_options(&root), &mut err).expect("analyze");
+
+        assert!(plan.duplicates.is_empty(), "no duplicates expected");
+        assert!(
+            plan.keepers.is_empty(),
+            "a collision group has no keeper: {:?}",
+            plan.keepers
+        );
+        assert!(plan.collisions.contains_key(&1), "second remote collides");
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

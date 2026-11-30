@@ -160,6 +160,12 @@ A full run can be sharded: `cargo mutants --shard 0/8 --baseline=skip --in-place
 Configuration lives in `.cargo/mutants.toml`; results are written to
 `mutants.out/`.
 
+A surviving mutant should get a test. `exclude_re` in `.cargo/mutants.toml` is
+only for mutants that no test can distinguish from the original — an exact-match
+arm shadowed by an identical `contains()` guard, or a defensive branch the caller
+can never reach. Every entry carries the reason, and patterns are matched against
+the full `path:line:col: description` string, so do not anchor them with `^`.
+
 Troubleshooting
 ---------------
 

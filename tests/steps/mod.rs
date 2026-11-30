@@ -333,6 +333,15 @@ async fn directory_at(world: &mut GitMirrorWorld, relative: String) {
     fs::create_dir_all(&path).expect("create directory");
 }
 
+#[given(expr = "a file at {string}")]
+async fn file_at(world: &mut GitMirrorWorld, relative: String) {
+    let path = world.path(&relative);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).expect("create file parent directory");
+    }
+    fs::write(&path, b"placeholder").expect("create file");
+}
+
 #[given(expr = "a linked worktree marker in the repository at {string}")]
 async fn linked_worktree_marker(world: &mut GitMirrorWorld, relative: String) {
     let path = world.path(&relative);
@@ -382,6 +391,15 @@ async fn stdout_does_not_contain(world: &mut GitMirrorWorld, unexpected: String)
         !world.stdout().contains(&unexpected),
         "stdout unexpectedly contains {unexpected:?}\nstdout:\n{}",
         world.stdout()
+    );
+}
+
+#[then(expr = "stderr does not contain {string}")]
+async fn stderr_does_not_contain(world: &mut GitMirrorWorld, unexpected: String) {
+    assert!(
+        !world.stderr().contains(&unexpected),
+        "stderr unexpectedly contains {unexpected:?}\nstderr:\n{}",
+        world.stderr()
     );
 }
 
@@ -450,6 +468,12 @@ async fn migrate_dry_run(world: &mut GitMirrorWorld) {
 #[when(expr = "I run migrate apply")]
 async fn migrate_apply(world: &mut GitMirrorWorld) {
     let args = migrate_args(world, "", true, true);
+    world.run_cli(&args);
+}
+
+#[when(expr = "I run a text-format migrate apply")]
+async fn migrate_apply_text(world: &mut GitMirrorWorld) {
+    let args = migrate_args(world, "", true, false);
     world.run_cli(&args);
 }
 
