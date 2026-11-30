@@ -9,7 +9,7 @@ resolver = "3"
 # Minimum supported Rust. Verified by the `msrv` CI job, which builds and
 # unit-tests with this exact toolchain; developers and every other job use the
 # pinned toolchain in mise.toml / rust-toolchain.toml, which is newer.
-rust-version = "1.88"
+rust-version = "1.100"
 
 [dependencies]
 clap = { version = "4.3", features = ["derive"] }
@@ -21,7 +21,7 @@ dirs = "7"
 dialoguer = "0.12"
 
 [dev-dependencies]
-cucumber = "0.21"
+cucumber = "0.23"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 

@@ -4,5 +4,5 @@
 # Keep the channel in step with the `rust` entry in mise.toml; Renovate bumps
 # both.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]

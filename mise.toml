@@ -6,7 +6,7 @@
 # silently meant whatever each machine had installed. Keep in step with
 # rust-toolchain.toml (the same pin for rustup-only shells); Renovate bumps
 # both.
-rust = { version = "1.100.0", components = ["rustfmt", "clippy"] }
+rust = { version = "1.100.1", components = ["rustfmt", "clippy"] }
 hk = "latest"
 pkl = "latest"
 shellcheck = "latest"
