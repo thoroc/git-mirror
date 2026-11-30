@@ -48,7 +48,7 @@ jobs:
           fetch-depth: 0 # full history — Kingfisher defaults to --git-history full
           persist-credentials: false
 
-      - uses: jdx/mise-action@v4.3.0
+      - uses: jdx/mise-action@v5.4.0
         with:
           # Must match the exact key in mise.toml, not a bare short name —
           # "kingfisher" alone resolves against mise's central tool registry

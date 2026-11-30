@@ -67,7 +67,7 @@ jobs:
       # Kingfisher and Trivy in kingfisher.yml. mise.toml requests the rustfmt
       # and clippy components, so there is no separate `rustup component add`.
       - name: Install Rust
-        uses: jdx/mise-action@v4.3.0
+        uses: jdx/mise-action@v5.4.0
         with:
           install_args: "rust"
 
@@ -104,7 +104,7 @@ jobs:
       # through the rustup that mise installs rather than widening mise.toml,
       # which would download a second toolchain in every job.
       - name: Install Rust
-        uses: jdx/mise-action@v4.3.0
+        uses: jdx/mise-action@v5.4.0
         with:
           install_args: "rust"
 
@@ -142,7 +142,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@v4.3.0
+        uses: jdx/mise-action@v5.4.0
         with:
           install_args: "rust"
 
@@ -178,7 +178,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@v4.3.0
+        uses: jdx/mise-action@v5.4.0
         with:
           install_args: "rust"
 
@@ -208,7 +208,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v4.3.0
+      - uses: jdx/mise-action@v5.4.0
         with:
           # Trivy is installed through mise (pinned in mise.lock) instead of
           # letting trivy-action run its bundled setup-trivy composite, whose
