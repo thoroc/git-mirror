@@ -20,6 +20,7 @@ Feature: Duplicate checkouts
     Then the migration succeeds
     And the status for "old/b" is "move"
     And the status for "old/a" is "duplicate"
+    And stderr does not contain "does not match a checkout"
 
   Scenario: An unmatched --keep path produces a warning
     When I run a migrate dry run with "--keep {root}/old/does-not-exist"

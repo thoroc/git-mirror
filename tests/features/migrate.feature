@@ -135,3 +135,22 @@ Feature: Migrating existing checkouts
     Then the migration succeeds
     And stdout contains "PLAN"
     And stdout contains "Dry run: 1 repo(s) would move"
+
+  Scenario: A move that cannot create its target fails with exit code 1
+    Given a fresh projects root
+    And a git repository at "old/a" with origin "https://github.com/owner/repo.git"
+    And a file at "github"
+    When I run migrate apply
+    Then the migration fails with exit code 1
+    And stderr contains "Failed: 1"
+    And "old/a" exists
+
+  Scenario: A failed move in text output is reported on stderr only
+    Given a fresh projects root
+    And a git repository at "old/a" with origin "https://github.com/owner/repo.git"
+    And a file at "github"
+    When I run a text-format migrate apply
+    Then the migration fails with exit code 1
+    And stdout contains "Failed: 1"
+    And stdout does not contain "cannot create"
+    And stderr contains "cannot create"

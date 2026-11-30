@@ -166,7 +166,7 @@ pub fn host_label(host: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{host_label, parse_remote, sanitize_url, RemoteError};
+    use super::{host_label, is_local_path, parse_remote, sanitize_url, RemoteError};
 
     fn remote(host: &str, path: &str) -> super::Remote {
         super::Remote {
@@ -188,6 +188,24 @@ mod tests {
     fn test_sanitize_url_without_credentials() {
         let repo = "https://github.com/owner/repo.git";
         assert_eq!(sanitize_url(repo), repo);
+    }
+
+    #[test]
+    fn test_sanitize_url_with_username_only() {
+        // A token with no password is the common shape: `https://<token>@host`.
+        // It must be stripped just like `user:pass@`.
+        let repo = "https://ghp_exampletoken@github.com/owner/repo.git";
+        let sanitized = sanitize_url(repo);
+        assert!(!sanitized.contains("ghp_exampletoken"));
+        assert!(sanitized.contains("github.com"));
+    }
+
+    #[test]
+    fn test_is_local_path_with_at_sign_is_remote() {
+        // A backslash normally means a Windows path, but an scp-style remote
+        // such as `host\path@host` must not be treated as local.
+        assert!(!is_local_path("share\\project@example.com"));
+        assert!(is_local_path("C:\\Projects\\repo"));
     }
 
     #[test]
@@ -297,6 +315,15 @@ mod tests {
         assert_eq!(host_label("bitbucket.example.com"), "bitbucket");
         assert_eq!(host_label("gitlab.example.com"), "gitlab");
         assert_eq!(host_label("github.example.com"), "github");
+    }
+
+    #[test]
+    fn test_host_label_matches_inside_a_hostname() {
+        // The hostname's first label differs from the forge, so only the
+        // contains() guards can produce these labels.
+        assert_eq!(host_label("my-bitbucket.internal.example"), "bitbucket");
+        assert_eq!(host_label("corp-gitlab.internal.example"), "gitlab");
+        assert_eq!(host_label("acme-github.internal.example"), "github");
     }
 
     #[test]

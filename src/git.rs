@@ -183,9 +183,43 @@ fn open_in_vscode_with_writer<W: Write>(
 
 #[cfg(test)]
 mod tests {
-    use super::{clone_repo_with_writer, fetch_repo, open_in_vscode_with_writer, repo_exists};
+    use super::{
+        clone_repo_with_writer, fetch_repo, open_in_vscode_with_writer, origin_url, repo_exists,
+    };
     use std::env;
     use std::fs;
+    use std::path::{Path, PathBuf};
+    use tempfile::TempDir;
+
+    /// Writes a `code` stand-in that always fails, so the non-zero exit branch
+    /// can be tested without launching a real editor.
+    #[cfg(unix)]
+    fn failing_code_shim(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+
+        let path = dir.join("code");
+        fs::write(&path, "#!/bin/sh\nexit 1\n").expect("write shim");
+        let mut permissions = fs::metadata(&path).expect("stat shim").permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&path, permissions).expect("chmod shim");
+        path
+    }
+
+    #[cfg(windows)]
+    fn failing_code_shim(dir: &Path) -> PathBuf {
+        let path = dir.join("code.bat");
+        fs::write(&path, "@exit /b 1\r\n").expect("write shim");
+        path
+    }
+
+    fn git(dir: &Path, args: &[&str]) {
+        let status = std::process::Command::new("git")
+            .current_dir(dir)
+            .args(args)
+            .status()
+            .expect("run git");
+        assert!(status.success(), "git {args:?} failed");
+    }
 
     #[test]
     fn test_clone_repo_dry_run_captures_output() {
@@ -202,11 +236,35 @@ mod tests {
     }
 
     #[test]
+    fn test_clone_repo_reports_failure() {
+        let tmp = TempDir::new().expect("tempdir");
+        let dest = tmp.path().join("dest");
+        let mut buf: Vec<u8> = Vec::new();
+
+        let res = clone_repo_with_writer(
+            tmp.path().join("missing").to_str().expect("utf8"),
+            &dest,
+            false,
+            &mut buf,
+        );
+
+        assert!(res.is_err(), "cloning a missing repository must fail");
+        assert!(!dest.exists());
+    }
+
+    #[test]
     fn test_repo_exists_false() {
         let mut tmp = env::temp_dir();
         tmp.push("git_mirror_repo_exists_false_unit");
         let _ = fs::remove_dir_all(&tmp);
         assert!(!repo_exists(&tmp));
+    }
+
+    #[test]
+    fn test_repo_exists_false_for_plain_directory() {
+        // The directory exists but holds no `.git`, so AND must not become OR.
+        let tmp = TempDir::new().expect("tempdir");
+        assert!(!repo_exists(tmp.path()));
     }
 
     #[test]
@@ -217,6 +275,65 @@ mod tests {
         fs::create_dir_all(tmp.join(".git")).expect("create .git");
         assert!(repo_exists(&tmp));
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_origin_url_reads_configured_remote() {
+        let tmp = TempDir::new().expect("tempdir");
+        git(tmp.path(), &["init", "--quiet"]);
+        git(
+            tmp.path(),
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/owner/repo.git",
+            ],
+        );
+
+        let url = origin_url(tmp.path()).expect("origin_url");
+        assert_eq!(url.as_deref(), Some("https://github.com/owner/repo.git"));
+    }
+
+    #[test]
+    fn test_origin_url_none_without_remote() {
+        let tmp = TempDir::new().expect("tempdir");
+        git(tmp.path(), &["init", "--quiet"]);
+        assert_eq!(origin_url(tmp.path()).expect("origin_url"), None);
+    }
+
+    #[test]
+    fn test_fetch_repo_reports_failure() {
+        let tmp = TempDir::new().expect("tempdir");
+        assert!(
+            fetch_repo(tmp.path(), false).is_err(),
+            "fetching a directory that is not a repository must fail"
+        );
+    }
+
+    #[test]
+    fn test_open_in_vscode_reports_failure() {
+        let tmp = TempDir::new().expect("tempdir");
+        let shim_dir = TempDir::new().expect("tempdir");
+        failing_code_shim(shim_dir.path());
+
+        let original = env::var_os("PATH");
+        let mut paths = vec![shim_dir.path().to_path_buf()];
+        if let Some(value) = &original {
+            paths.extend(env::split_paths(value));
+        }
+        env::set_var("PATH", env::join_paths(paths).expect("join PATH"));
+
+        let mut buf: Vec<u8> = Vec::new();
+        let res = open_in_vscode_with_writer(tmp.path(), false, &mut buf);
+
+        match &original {
+            Some(value) => env::set_var("PATH", value),
+            None => env::remove_var("PATH"),
+        }
+
+        assert!(res.is_err(), "a failing `code` must surface an error");
+        assert!(buf.is_empty());
     }
 
     #[test]
