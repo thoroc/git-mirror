@@ -115,7 +115,7 @@ jobs:
       # rustup-init from a mutable ref (Plumber ISSUE-714). Same rationale as
       # Kingfisher and Trivy in kingfisher.yml.
       - name: Install Rust
-        uses: jdx/mise-action@v4.3.0
+        uses: jdx/mise-action@v5.4.0
         with:
           install_args: "rust"
 
