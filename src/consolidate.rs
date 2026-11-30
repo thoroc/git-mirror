@@ -366,7 +366,7 @@ fn import_ref(plan: &Plan, keeper: &Path, import: &RefImport) -> Result<String> 
         }
     }
 
-    if import.source == "HEAD" || import.source.starts_with("stash@{") {
+    if matches!(import.source.as_str(), "HEAD") || import.source.starts_with("stash@{") {
         let temporary = format!("refs/migration-export/{}-{}", plan.slug, import.name);
         update_ref(&plan.source, &temporary, &import.oid)?;
         let result = fetch_ref(keeper, &plan.source, &temporary, &destination);
