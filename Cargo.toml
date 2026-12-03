@@ -1,6 +1,6 @@
 [package]
 name = "git-mirror"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2021"
 # MSRV-aware dependency resolution: `cargo update` will not pick a crate whose
 # rust-version is above the floor below. Without it, a routine bump silently

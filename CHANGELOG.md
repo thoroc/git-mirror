@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/thoroc/git-mirror/compare/v0.5.1...v0.5.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **cli:** make --print-cd eval-safe and add agent tooling ([#70](https://github.com/thoroc/git-mirror/issues/70)) ([f63dac1](https://github.com/thoroc/git-mirror/commit/f63dac13f5b5fa9607fc7aa858b204a176ebdc5d))
+
 ## [0.5.1](https://github.com/thoroc/git-mirror/compare/v0.5.0...v0.5.1) (2026-11-28)
 
 
