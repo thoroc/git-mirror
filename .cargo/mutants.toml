@@ -29,10 +29,4 @@ exclude_re = [
   # for-each-ref always emits both fields of %(refname:short)%00%(objectname),
   # so the guard cannot see only one of them empty.
   'replace \|\| with && in unique_branches$',
-  # The `HEAD` disjunct only picks a temporary ref instead of a direct
-  # refspec; both land the same OID on the same destination ref. cargo-mutants
-  # describes this and the OID-reuse check above identically, so the pattern
-  # also silences that one; its behaviour is pinned by
-  # `test_import_ref_reuses_an_already_imported_ref` instead.
-  'replace == with != in import_ref$',
 ]

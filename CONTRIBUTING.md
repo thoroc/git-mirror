@@ -72,10 +72,11 @@ Secret scanning
 
 - [Kingfisher](https://github.com/mongodb/kingfisher) scans for leaked credentials in two places: a pre-commit hook (`kingfisher scan . --staged`, only the staged diff) and `.github/workflows/kingfisher.yml` (full working tree + git history, on push to `main`, on PRs, and weekly). `mise install` installs the binary and wires up the hook automatically via the local `postinstall` hook.
 - Unlike Plumber's High/Medium/Low backlog model, any new finding here fails the check — a leaked secret is always-blocking, not tracked-and-deferred. Findings also upload to the Security tab as SARIF.
-- `.kingfisher-baseline.yml` (repo root) suppresses known non-issues so the scan can actually pass — currently a deleted knowledge-base document that still exists in git history (`.opencode/knowledge-base/rust-security-review.md`) and credential-looking test-fixture strings in `src/util.rs`. It is not a place to hide a real secret. Regenerate the baseline when the referenced files change.
+- `.kingfisher-baseline.yml` (repo root) suppresses known non-issues so the scan can actually pass — currently a deleted knowledge-base document that still exists in git history (`.opencode/knowledge-base/rust-security-review.md`) and credential-looking test-fixture strings in `src/util.rs`. It is not a place to hide a real secret.
+- Fingerprints are per scan context: the hook's staged diff and the CI repository scan hash the same fixture differently, so moving or editing a fixture usually needs both entries. To reproduce CI locally, clone with a GitHub-shaped remote (`git remote set-url origin git@github.com:thoroc/git-mirror.git`); with a `local:` remote no baseline entry matches and every finding reappears.
 - If the scan flags something new:
   - **A real secret**: rotate/revoke it immediately, then remove it from the code. Don't baseline it.
-  - **A false positive**: regenerate the baseline with `kingfisher scan . --manage-baseline --baseline-file .kingfisher-baseline.yml` (run from the repo root so paths match) and commit the updated file.
+  - **A false positive**: add one entry to `.kingfisher-baseline.yml` for the context that reported it, and commit the file. Do not run `kingfisher scan . --manage-baseline` from a working tree: it also baselines `.context`, `.osgrep` and `.git/hk` artifacts that CI never checks out, and it can drop the history-only suppressions.
 
 Agent config linting
 --------------------
