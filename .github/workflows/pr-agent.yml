@@ -57,7 +57,7 @@ jobs:
       - name: PR Agent action step
         if: steps.key.outputs.present == 'true'
         continue-on-error: true
-        uses: docker://pragent/pr-agent@sha256:8978ae8f025883159ccc6f5bec51e6553347c77d14dbc5ca4bf3bb4a8726eb43
+        uses: docker://pragent/pr-agent@sha256:efc0620032694a336ab3d66720fed59507f5098c0a403244e200b1d976538007
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Model IDs on every provider are point-in-time; expect to bump these
