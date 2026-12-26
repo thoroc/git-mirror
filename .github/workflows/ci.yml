@@ -67,7 +67,7 @@ jobs:
       # Kingfisher and Trivy in kingfisher.yml. mise.toml requests the rustfmt
       # and clippy components, so there is no separate `rustup component add`.
       - name: Install Rust
-        uses: jdx/mise-action@v5.4.0
+        uses: jdx/mise-action@v5.7.1
         with:
           install_args: "rust"
 
@@ -104,7 +104,7 @@ jobs:
       # through the rustup that mise installs rather than widening mise.toml,
       # which would download a second toolchain in every job.
       - name: Install Rust
-        uses: jdx/mise-action@v5.4.0
+        uses: jdx/mise-action@v5.7.1
         with:
           install_args: "rust"
 
@@ -142,12 +142,12 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@v5.4.0
+        uses: jdx/mise-action@v5.7.1
         with:
           install_args: "rust"
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@v2.90.11
+        uses: taiki-e/install-action@v2.91.10
         with:
           tool: cargo-audit
 
@@ -155,7 +155,7 @@ jobs:
         run: cargo audit
 
       - name: Install cargo-machete
-        uses: taiki-e/install-action@v2.90.11
+        uses: taiki-e/install-action@v2.91.10
         with:
           tool: cargo-machete
 
@@ -163,7 +163,7 @@ jobs:
         run: cargo machete
 
       - name: Validate agent configs
-        uses: agent-sh/agnix@v0.62.0
+        uses: agent-sh/agnix@v0.67.1
         with:
           strict: 'true'
 
@@ -178,12 +178,12 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust
-        uses: jdx/mise-action@v5.4.0
+        uses: jdx/mise-action@v5.7.1
         with:
           install_args: "rust"
 
       - name: Install cargo-tarpaulin
-        uses: taiki-e/install-action@v2.90.11
+        uses: taiki-e/install-action@v2.91.10
         with:
           tool: cargo-tarpaulin
 
@@ -191,7 +191,7 @@ jobs:
         run: cargo tarpaulin --out Xml --output-dir coverage
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: coverage/cobertura.xml
           fail_ci_if_error: false
@@ -208,7 +208,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.4.0
+      - uses: jdx/mise-action@v5.7.1
         with:
           # Trivy is installed through mise (pinned in mise.lock) instead of
           # letting trivy-action run its bundled setup-trivy composite, whose
@@ -227,6 +227,6 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v4.39.5
+        uses: github/codeql-action/upload-sarif@v4.39.7
         with:
           sarif_file: 'trivy-results.sarif'
