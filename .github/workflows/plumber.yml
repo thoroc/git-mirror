@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
 
       - id: plumber
-        uses: getplumber/plumber@v0.7.23
+        uses: getplumber/plumber@v0.7.40
         # soft-fail: the action never fails on its own A-E score. continue-on-error:
         # a transient runtime error must not block either — the Critical gate below
         # is the only blocking signal. SARIF upload to Code Scanning is left on
