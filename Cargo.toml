@@ -9,7 +9,7 @@ resolver = "3"
 # Minimum supported Rust. Verified by the `msrv` CI job, which builds and
 # unit-tests with this exact toolchain; developers and every other job use the
 # pinned toolchain in mise.toml / rust-toolchain.toml, which is newer.
-rust-version = "1.100"
+rust-version = "1.101"
 
 [dependencies]
 clap = { version = "4.3", features = ["derive"] }
